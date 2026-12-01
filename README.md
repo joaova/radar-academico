@@ -5,11 +5,41 @@ Projeto de Engenharia de Software para explorar oportunidades de intercâmbio e 
 | Pasta | Conteúdo |
 | --- | --- |
 | [frontend](frontend/) | Interface HTML/JavaScript integrada à API: cadastro, login, catálogo, perfil, detalhes, simulações e histórico. |
-| [backend](backend/) | API Python/FastAPI/SQLite com autenticação, perfil individual, filtros e simulações persistidas. |
+| [backend](backend/) | API Python/FastAPI/PostgreSQL com autenticação, perfil individual, filtros e simulações persistidas. |
 
-## Executar os dois servidores
+## Executar localmente
 
-Siga o [guia do backend](backend/README.md) para instalar as dependências. No primeiro terminal:
+Instale PostgreSQL 18 ou superior e siga o [guia do backend](backend/README.md)
+para preparar o ambiente Python. Na raiz do projeto, inicie o banco:
+
+```bash
+bash backend/postgres-local.sh start
+```
+
+Se estiver migrando de uma versão que usava `backend/data/radar.sqlite3`, inicie
+o banco e execute o comando abaixo antes de iniciar a aplicação pela primeira vez.
+O arquivo SQLite é lido sem alterações. A importação cancela a transação se
+encontrar dados diferentes já cadastrados para a mesma chave.
+
+```bash
+backend/.venv/bin/python backend/migrate_sqlite.py
+```
+
+Inicie a interface e a API juntas:
+
+```bash
+backend/.venv/bin/python -m uvicorn app.web:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+Abra **http://127.0.0.1:8000/**. A aplicação usa o PostgreSQL local por um socket
+do projeto. Para usar outro PostgreSQL, passe a URL em `DATABASE_URL` ao iniciar.
+
+Para encerrar o Uvicorn, use `Ctrl+C`. Para parar o banco local, execute
+`bash backend/postgres-local.sh stop`.
+
+### Executar a interface e a API em processos separados
+
+Com o PostgreSQL iniciado, rode no primeiro terminal:
 
 ```bash
 cd backend
@@ -59,9 +89,9 @@ O serviço usa o plano gratuito do Render, sem disco, e um banco PostgreSQL
 18 ou superior no plano gratuito do Neon. Configure `DATABASE_URL` no
 ambiente do serviço com a URL fornecida pelo Neon, incluindo as opções TLS.
 A URL contém credenciais e não deve ser incluída no Git nem no frontend.
-`RADAR_REQUIRE_POSTGRES=1` impede que a publicação use SQLite temporário
-quando faltar a conexão. O schema e os editais fictícios são inicializados
-automaticamente; os dados do banco SQLite local não são transferidos.
+`RADAR_REQUIRE_POSTGRES=1` exige uma `DATABASE_URL` explícita na publicação.
+O schema e os editais fictícios são inicializados automaticamente no banco do
+ambiente em que o servidor está rodando.
 
 Os dados no Neon sobrevivem aos deploys e reinícios da aplicação. A gratuidade
 depende dos limites de uso de cada provedor: confira os
@@ -69,16 +99,6 @@ depende dos limites de uso de cada provedor: confira os
 O Render suspende o serviço após 15 minutos sem acesso e o primeiro acesso
 seguinte pode demorar cerca de um minuto. O PostgreSQL gratuito do próprio
 Render expira em 30 dias; o plano gratuito do Neon não é um teste com esse prazo.
-
-Para executar o mesmo servidor integrado localmente, na raiz do projeto:
-
-```bash
-backend/.venv/bin/python -m uvicorn app.web:app --app-dir backend --host 127.0.0.1 --port 8000
-```
-
-Abra `http://127.0.0.1:8000/`. O modo com dois servidores descrito acima
-continua disponível. Sem `DATABASE_URL`, o desenvolvimento local continua
-usando SQLite. Com a variável definida, usa PostgreSQL.
 
 ### Usar dois servidores
 
@@ -93,7 +113,7 @@ RADAR_CORS_ORIGINS=http://127.0.0.1:8002 python -m uvicorn app.main:app --host 1
 node frontend/servir.mjs 8002
 ```
 
-O token de autenticação fica em `sessionStorage`, limitado à sessão da aba. Senhas não são armazenadas pela interface. A sessão da API dura oito horas; uma resposta 401 solicita login novamente. Dados do perfil e resultados ficam no SQLite, não no armazenamento local do navegador. Abrir detalhes e simular não altera o perfil da conta.
+O token de autenticação fica em `sessionStorage`, limitado à sessão da aba. Senhas não são armazenadas pela interface. A sessão da API dura oito horas; uma resposta 401 solicita login novamente. Dados do perfil e resultados ficam no PostgreSQL. Abrir detalhes e simular não altera o perfil da conta.
 
 ## Verificação automatizada
 

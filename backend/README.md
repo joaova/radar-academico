@@ -1,6 +1,6 @@
 # Backend — Radar Acadêmico
 
-API em **Python + FastAPI + SQLite/PostgreSQL** para simular compatibilidade (UC01) e
+API em **Python + FastAPI + PostgreSQL** para simular compatibilidade (UC01) e
 filtrar oportunidades (UC02). Inclui cadastro, login, perfil individual,
 referências documentais e histórico de simulações.
 
@@ -9,10 +9,12 @@ está em [SDD.txt](SDD.txt).
 
 ## Executar
 
-Use Python 3.12 ou superior, com `venv` e `pip`. SQLite usa a biblioteca padrão.
+Use Python 3.12 ou superior, com `venv` e `pip`, e PostgreSQL 18 ou superior.
+Na raiz do projeto:
 
 ```bash
-cd "/home/yuuta/Documents/Engenharia de Software/radar-academico/backend"
+bash backend/postgres-local.sh start
+cd backend
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -22,7 +24,7 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 Abra **http://127.0.0.1:8001/docs** para executar as operações pela documentação
 interativa. OpenAPI: `/openapi.json`. Saúde: `/api/saude`. Encerre com `Ctrl+C`.
 
-A aplicação cria `data/radar.sqlite3` e insere sete editais fictícios. Os prazos
+A aplicação inicializa o schema no PostgreSQL e insere sete editais fictícios. Os prazos
 são de 90 dias a partir da inserção; reiniciar não renova prazos. Os requisitos
 obrigatórios determinam a elegibilidade; os adicionais e a fórmula de compatibilidade
 são configurados por edital no banco. Não há conta ou senha predefinida.
@@ -60,7 +62,7 @@ Requisições prontas: [examples/requisicoes.http](examples/requisicoes.http).
 
 | Método | Caminho | Finalidade |
 | --- | --- | --- |
-| GET | /api/saude | Público; verifica conexão com SQLite |
+| GET | /api/saude | Público; verifica a conexão com o banco |
 | POST | /api/auth/cadastro | Público; cria usuário e perfil incompleto |
 | POST | /api/auth/login | Público; retorna sessão Bearer válida por 8 horas |
 | GET | /api/auth/me | Usuário atual |
@@ -135,24 +137,24 @@ e edital; editar dados não modifica simulações passadas.
 
 | Variável | Padrão | Efeito |
 | --- | --- | --- |
-| DATABASE_URL | não definida | URL PostgreSQL 18+; tem prioridade sobre RADAR_DATABASE. Use a URL do Neon com TLS na publicação |
-| RADAR_REQUIRE_POSTGRES | 0 | Use 1 no Render para impedir uso acidental de SQLite temporário se DATABASE_URL estiver ausente |
-| RADAR_DATABASE | backend/data/radar.sqlite3 | Caminho do banco; relativo à execução quando não absoluto |
+| DATABASE_URL | banco `radar_academico` no socket `backend/data/pgsocket` | Passe outra URL PostgreSQL 18+ para substituir a conexão local. Use a URL do Neon com TLS na publicação |
+| RADAR_REQUIRE_POSTGRES | 0 | Com valor 1, exige que `DATABASE_URL` seja informada explicitamente |
 | RADAR_SEED | 1 | Use 0 para banco vazio sem exemplos |
 | RADAR_CORS_ORIGINS | http://127.0.0.1:8000,http://localhost:8000 | Origens autorizadas, separadas por vírgula |
 
-SQLite usa transações, chaves estrangeiras e WAL. Tabelas: `usuarios`, `perfis`,
-`sessoes`, `oportunidades`, `simulacoes`; schema SQLite v2. A migração acrescenta a configuração de compatibilidade sem apagar dados. O seed preenche configurações ausentes dos editais iniciais e preserva as já cadastradas, os prazos e os demais atributos. Senhas usam PBKDF2-SHA256
+O PostgreSQL usa transações, chaves estrangeiras e validação de JSON. As tabelas
+são `usuarios`, `perfis`, `sessoes`, `oportunidades` e `simulacoes`. O seed preenche
+configurações ausentes dos editais iniciais e preserva as já cadastradas, os prazos
+e os demais atributos. Senhas usam PBKDF2-SHA256
 com 600.000 iterações e salt individual. Somente o hash dos tokens fica no
-banco. Arquivos SQLite e `.venv` são ignorados pelo Git. Recuperação de senha,
+banco. Os arquivos do banco local e `.venv` são ignorados pelo Git. Recuperação de senha,
 confirmação de e-mail e administração de editais ficam fora do recorte acadêmico.
 
 Na publicação gratuita, o banco fica no Neon e a aplicação roda no Render,
-conforme o [guia de publicação](../README.md#publicar-no-render). PostgreSQL
-usa transações, chaves estrangeiras e validação de JSON. O schema é compartilhado
-com SQLite; a normalização Unicode dos filtros é reproduzida no servidor SQL
-sem instalar extensões. As credenciais ficam somente em `DATABASE_URL` no
+conforme o [guia de publicação](../README.md#publicar-no-render). A normalização
+Unicode dos filtros é feita no servidor SQL sem instalar extensões. As credenciais ficam em `DATABASE_URL` no
 ambiente do serviço. A aplicação não lê arquivos `.env` automaticamente.
+Para importar dados do SQLite antigo, siga o [guia local](../README.md#executar-localmente).
 
 ## Testes
 
@@ -166,7 +168,7 @@ Para executar também o contrato HTTP e as verificações de persistência em
 PostgreSQL 18+, defina `RADAR_TEST_POSTGRES_URL` com a URL de um banco exclusivo
 para testes antes do mesmo comando. Cada teste cria um schema isolado, que é
 removido ao final; não use um banco de produção. Sem essa variável, esses testes
-ficam explicitamente ignorados e os testes locais continuam usando SQLite.
+ficam explicitamente ignorados. Os testes de regressão com SQLite usam arquivos temporários.
 
 Testes de domínio, validação, serviços, SQLite real temporário e HTTP com
 TestClient (sem abrir portas). O RNF01 mede a execução da simulação em até 3 s

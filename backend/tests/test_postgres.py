@@ -2,13 +2,13 @@
 
 import os
 import unittest
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 from uuid import uuid4
 
 import psycopg
 from psycopg import sql
 
-from app.config import Settings
+from app.config import BASE_DIR, Settings
 from app.domain import normalize
 from app.postgres import PostgresDatabase
 from app.seed import seed_catalog
@@ -31,7 +31,8 @@ class PostgresApiTests(test_api.ApiTests):
         parts = urlsplit(url)
         query = dict(parse_qsl(parts.query))
         query["options"] = f"-csearch_path={schema},public"
-        self.database_url = urlunsplit(parts._replace(query=urlencode(query)))
+        # O formato com host vazio é usado para conectar pelo socket Unix local.
+        self.database_url = f"{parts.scheme}://{parts.netloc}{parts.path}?{urlencode(query, quote_via=quote)}"
         return Settings(database_url=self.database_url)
 
     def test_unicode_normalization_matches_local_database(self):
@@ -59,6 +60,12 @@ class PostgresApiTests(test_api.ApiTests):
 
 
 class PostgresSettingsTests(unittest.TestCase):
+    def test_default_development_connects_to_project_postgres_socket(self):
+        settings = Settings(database_url=None, require_postgres=False)
+        connection = psycopg.conninfo.conninfo_to_dict(settings.database_url)
+        self.assertEqual(connection["dbname"], "radar_academico")
+        self.assertEqual(connection["host"], str(BASE_DIR / "data" / "pgsocket"))
+
     def test_required_postgres_never_falls_back_to_local_sqlite(self):
         with self.assertRaisesRegex(ValueError, "Configure DATABASE_URL"):
             Settings(database_url=None, require_postgres=True)

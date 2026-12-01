@@ -9,6 +9,9 @@ __pycache__/
 htmlcov/
 *.sqlite3
 *.sqlite3-*
+/backend/data/pgdata/
+/backend/data/pgsocket/
+/backend/data/postgres.log
 node_modules/
 dist/
 Thumbs.db
