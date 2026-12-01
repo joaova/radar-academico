@@ -15,17 +15,17 @@ O índice mede aderência às regras cadastradas; não é probabilidade de aprov
 - SIM01 / CA01: requisito obrigatório conhecido e não atendido bloqueia a
   candidatura. A resposta informa requisito, mínimo e valor encontrado.
 - SIM02 / CA02: critério adicional afeta a pontuação, mas não a elegibilidade.
-- SIM03 / CA03: informação/documento obrigatório ausente gera `incompleta`,
-  índice nulo, candidatura bloqueada e orientação para completar o perfil.
-  Ausência de informação é diferente de informação avaliada e insuficiente.
+- SIM03 / CA03: informação obrigatória ausente gera `incompleta` quando nenhum
+  requisito obrigatório foi comprovadamente descumprido. O índice fica nulo,
+  a candidatura fica bloqueada e o estudante pode complementar o perfil.
 - SIM04 / CA04: índice calculado apenas com critérios adicionais, usando média
   aritmética simples, ponderada ou geométrica conforme o edital. Experiência vale
   0/100; desempenho por disciplina usa A=100, B=80, C=60, D/FF=0. Conceito ausente
   vale 0. Sem adicionais, índice nulo. Na geométrica, qualquer zero resulta em zero.
-- SIM05: com informações suficientes, todos os obrigatórios atendidos geram
-  `compativel`; caso contrário, `incompativel`. Se houver simultaneamente
-  ausências obrigatórias e reprovações, `incompleta` tem precedência, mantendo
-  as justificativas das reprovações no relatório.
+- SIM05: todos os requisitos obrigatórios atendidos geram `compativel`. Um
+  requisito obrigatório comprovadamente não atendido gera `incompativel`,
+  mesmo com informações ausentes. O relatório identifica separadamente as
+  reprovações e as ausências.
 - SIM06: mínimos de I3, créditos e idioma são inclusivos. Níveis de idioma
   obedecem A1 < A2 < B1 < B2 < C1 < C2. Zero é valor informado.
 - SIM07: edital inexistente retorna 404; inativo ou vencido retorna 409;

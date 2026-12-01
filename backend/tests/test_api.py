@@ -142,6 +142,12 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.get(path).json()["situacao"], "incompleta")
         profile = complete_profile(nome="Meu perfil", disciplinas=["Aprendizado de Máquina"],
                                    conceitos={"Aprendizado de Máquina": "B"})
+        self.client.put("/api/perfil", headers=self.headers, json={**profile, "i3": 6.5})
+        mixed = self.get(path).json()
+        self.assertEqual(mixed["situacao"], "nao_elegivel")
+        self.assertEqual([c["campo"] for c in mixed["nao_atendidos"]], ["i3"])
+        self.assertIn("6.5", mixed["nao_atendidos"][0]["justificativa"])
+        self.assertEqual([c["campo"] for c in mixed["ausentes"]], ["documento"])
         self.client.put("/api/perfil", headers=self.headers, json=profile)
         self.assertEqual(self.upload_transcript().status_code, 200)
         before = self.get("/api/perfil").json()

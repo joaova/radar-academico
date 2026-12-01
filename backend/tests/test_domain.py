@@ -100,9 +100,13 @@ class SimulationTests(unittest.TestCase):
 
     def test_missing_and_failed_required_criteria_keep_both_reasons(self):
         result = simulate(complete_profile(i3=6.5, idiomas={}), opportunity())
-        self.assertEqual(result["situacao"], "incompleta")
-        self.assertEqual(len([c for c in result["ausentes"] if c["obrigatorio"]]), 1)
-        self.assertTrue(any(c["campo"] == "i3" for c in result["nao_atendidos"]))
+        self.assertEqual(result["situacao"], "incompativel")
+        self.assertFalse(result["incompleta"])
+        self.assertFalse(result["candidatura_habilitada"])
+        self.assertTrue(result["completar_perfil"])
+        self.assertIsNone(result["indice"])
+        self.assertEqual([c["campo"] for c in result["ausentes"] if c["obrigatorio"]], ["idioma"])
+        self.assertEqual([c["campo"] for c in result["nao_atendidos"] if c["obrigatorio"]], ["i3"])
 
     def test_zero_total_weight_has_no_percentage(self):
         edital = opportunity()

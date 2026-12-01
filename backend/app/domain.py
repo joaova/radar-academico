@@ -107,7 +107,13 @@ def eligibility(profile: dict, opportunity: dict) -> dict:
                 for c in opportunity["requisitos"] if c["obrigatorio"]]
     absent = [c for c in required if c["estado"] == "ausente"]
     failed = [c for c in required if c["estado"] == "não atendido"]
-    return {"situacao": "incompleta" if absent else "nao_elegivel" if failed else "elegivel",
+    if failed:
+        status = "nao_elegivel"
+    elif absent:
+        status = "incompleta"
+    else:
+        status = "elegivel"
+    return {"situacao": status,
             "criterios": required,
             "atendidos": [c for c in required if c["estado"] == "atendido"],
             "nao_atendidos": failed, "ausentes": absent}
@@ -137,14 +143,13 @@ def additional_criteria(opportunity: dict) -> tuple[str, list[dict]]:
 
 def simulate(profile: dict, opportunity: dict) -> dict:
     formula, additional = additional_criteria(opportunity)
-    criteria = [evaluate_criterion(profile, opportunity, {**c, "peso": 0})
-                for c in opportunity["requisitos"] if c["obrigatorio"]]
-    criteria += [evaluate_criterion(profile, opportunity, c) for c in additional]
-    required = [c for c in criteria if c["obrigatorio"]]
-    incomplete = any(c["estado"] == "ausente" for c in required)
-    failed = any(c["estado"] == "não atendido" for c in required)
-    eligible = not incomplete and not failed
-    scored = [c for c in criteria if not c["obrigatorio"]]
+    assessment = eligibility(profile, opportunity)
+    required = [{**criterion, "peso": 0, "pontos_obtidos": 0.0} for criterion in assessment["criterios"]]
+    scored = [evaluate_criterion(profile, opportunity, criterion) for criterion in additional]
+    criteria = required + scored
+    missing = bool(assessment["ausentes"])
+    incomplete = assessment["situacao"] == "incompleta"
+    eligible = assessment["situacao"] == "elegivel"
     if formula != "ponderada":
         for criterion in scored:
             criterion["peso"] = 1
@@ -163,7 +168,7 @@ def simulate(profile: dict, opportunity: dict) -> dict:
         else:
             terms = ' + '.join(f"{c['percentual']}×{c['peso']:g}" for c in scored)
             calculation = f"({terms}) ÷ {weight:g}"
-    index = None if incomplete or raw is None else int(raw.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    index = None if missing or raw is None else int(raw.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     for criterion in criteria:
         criterion["contribuicao_percentual"] = (
             float((Decimal(str(criterion["pontos_obtidos"])) * 100 / weight)
@@ -174,7 +179,7 @@ def simulate(profile: dict, opportunity: dict) -> dict:
              "incompativel": "Requisito obrigatório não atendido"}[status]
     return {"situacao": status, "estado": label, "indice": index,
             "incompleta": incomplete, "elegivel": eligible,
-            "candidatura_habilitada": eligible, "completar_perfil": incomplete,
+            "candidatura_habilitada": eligible, "completar_perfil": missing,
             "peso_total": float(weight), "pontos_obtidos": float(obtained),
             "formula": formula, "calculo": calculation,
             "criterios": criteria,

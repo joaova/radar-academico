@@ -574,9 +574,13 @@ function renderResultadoElegibilidade(resultado) {
     ...(resultado.situacao === 'elegivel' ? [`✓ ${resultado.atendidos.length} de ${resultado.atendidos.length} requisitos obrigatórios atendidos.`] : []),
   ];
   $('#lista-motivos-elegibilidade').replaceChildren(...motivos.map(m => criarElemento('li', '', m)));
-  const anexarHistorico = $('#anexar-historico-elegibilidade');
-  anexarHistorico.href = url('perfil') + '#secao-historico-escolar';
-  anexarHistorico.hidden = !resultado.ausentes.some(c => c.campo === 'documento' && c.chave === 'historico_escolar');
+  const atualizarPerfil = $('#atualizar-perfil-elegibilidade');
+  const [pendencia] = resultado.ausentes;
+  const somenteHistorico = resultado.ausentes.length === 1 && pendencia.campo === 'documento'
+    && pendencia.chave === 'historico_escolar';
+  atualizarPerfil.href = url('perfil') + (somenteHistorico ? '#secao-historico-escolar' : '');
+  atualizarPerfil.textContent = somenteHistorico ? 'Anexar histórico escolar no perfil' : 'Atualizar informações do perfil';
+  atualizarPerfil.hidden = resultado.ausentes.length === 0;
   const elegivel = resultado.situacao === 'elegivel';
   $('#btn-candidatar').disabled = !elegivel;
   $('#btn-simular-compatibilidade').disabled = !elegivel;
@@ -687,7 +691,7 @@ async function iniciarResultado() {
     if (msgNaoAplicavel) msgNaoAplicavel.hidden = true;
     if (formulaExplicacao) formulaExplicacao.hidden = false;
 
-    if (avaliacao.incompleta) {
+    if (avaliacao.completar_perfil) {
       elementoIndice.textContent = '—';
       if (formulaExplicacao) {
         formulaExplicacao.textContent = 'O cálculo do percentual geral permanece suspenso até que as informações obrigatórias do perfil sejam preenchidas.';

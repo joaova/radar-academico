@@ -125,8 +125,12 @@ Disciplina não cursada ou conceito ausente gera desempenho 0, sem afetar elegib
 A pontuação usa apenas os critérios adicionais, arredondando meio ponto para cima.
 Sem adicionais, o índice é nulo (não aplicável); na média geométrica, qualquer
 pontuação zero resulta em índice zero. O resultado inclui `formula` e `calculo`.
-Dado obrigatório ausente gera `incompleta` e índice nulo. Requisito obrigatório
-insuficiente gera `incompativel`; atender todos gera `compativel`.
+Um requisito obrigatório não atendido tem prioridade sobre informações pendentes.
+A avaliação retorna `nao_elegivel` e apresenta os dois tipos de motivo.
+Uma ausência sem reprovação gera `incompleta`. Se todos os critérios forem atendidos,
+o resultado é `elegivel`. Nos resultados de simulação, os estados equivalentes a
+`nao_elegivel` e `elegivel` são `incompativel` e `compativel`. A pontuação geral
+fica nula enquanto faltarem dados obrigatórios.
 Editais antigos sem configuração usam os adicionais de `requisitos` e média ponderada.
 Simulações antigas mantêm seus valores e snapshots originais, sem recálculo.
 O índice mede aderência; não estima probabilidade de aprovação. A API retorna
