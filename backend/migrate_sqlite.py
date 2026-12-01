@@ -14,6 +14,7 @@ from app.postgres import PostgresDatabase
 TABLE_KEYS = {
     "usuarios": "id",
     "perfis": "usuario_id",
+    "historicos_escolares": "usuario_id",
     "sessoes": "token_hash",
     "oportunidades": "id",
     "simulacoes": "id",
@@ -23,11 +24,16 @@ TABLE_KEYS = {
 def migrate(source: Path, database: PostgresDatabase) -> dict[str, int]:
     with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as sqlite:
         sqlite.execute("BEGIN")  # Um único snapshot para todas as tabelas.
+        source_has_transcripts = sqlite.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'historicos_escolares'",
+        ).fetchone() is not None
         database.initialize()
         counts = {}
         with database.connect() as adapter:
             target = adapter.connection
             for table, key in TABLE_KEYS.items():
+                if table == "historicos_escolares" and not source_has_transcripts:
+                    continue
                 rows = sqlite.execute(f"SELECT * FROM {table}")
                 columns = [column[0] for column in rows.description]
                 key_index = columns.index(key)

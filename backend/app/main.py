@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 import logging
 import sqlite3
 from typing import Annotated
+from urllib.parse import quote
 
 import psycopg
 
-from fastapi import Depends, FastAPI, Query, Request, Response
+from fastapi import Depends, FastAPI, File, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -20,7 +21,7 @@ from .errors import ApplicationError
 from .schemas import (Catalog, Credentials, FilterOptions, Filters, Opportunity, Pagination,
                       Profile, ProfileResponse, Registration, Simulation, SimulationHistory, Token, User, Eligibility)
 from .seed import seed_catalog
-from .services import AuthService, RadarService
+from .services import AuthService, MAX_TRANSCRIPT_BYTES, RadarService
 
 bearer = HTTPBearer(auto_error=False)
 FILTER_HELP = ("Utilize os filtros de país (pais), área do conhecimento (area), idioma, "
@@ -122,6 +123,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.put("/api/perfil", response_model=ProfileResponse, tags=["Perfil"])
     def update_profile(data: Profile, user: CurrentUser):
         return radar.update_profile(user["id"], data.model_dump(mode="json"))
+
+    @application.put("/api/perfil/historico-escolar", tags=["Perfil"])
+    def upload_school_transcript(user: CurrentUser, arquivo: Annotated[UploadFile, File()]):
+        content = arquivo.file.read(MAX_TRANSCRIPT_BYTES + 1)
+        return {"nome": radar.save_school_transcript(user["id"], arquivo.filename or "", content)}
+
+    @application.get("/api/perfil/historico-escolar", response_class=Response, tags=["Perfil"],
+                     responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+    def download_school_transcript(user: CurrentUser):
+        transcript = radar.school_transcript(user["id"])
+        filename = quote(transcript["nome"], safe="")
+        return Response(bytes(transcript["conteudo"]), media_type="application/pdf", headers={
+            "Content-Disposition": f"attachment; filename=historico-escolar.pdf; filename*=UTF-8''{filename}",
+            "X-Content-Type-Options": "nosniff",
+        })
 
     @application.get("/api/oportunidades/filtros", response_model=FilterOptions, tags=["UC02 — Catálogo"])
     def filter_options(user: CurrentUser):

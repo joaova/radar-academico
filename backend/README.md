@@ -46,12 +46,13 @@ Também é possível demonstrar a API pelo `/docs`.
 4. Consulte `GET /api/oportunidades/milano/elegibilidade`: a conta nova tem
    perfil incompleto; a resposta lista os dados ausentes sem gravar histórico.
 5. Preencha `PUT /api/perfil` com [examples/perfil.json](examples/perfil.json).
-   PUT substitui o perfil inteiro; campos omitidos voltam aos padrões.
+   Em `PUT /api/perfil/historico-escolar`, envie um PDF no campo `arquivo`.
+   O primeiro PUT substitui os dados acadêmicos. O anexo é atualizado separadamente.
 6. Verifique a elegibilidade novamente e execute `POST /api/oportunidades/milano/simulacoes`:
    resultado `compativel`, índice **97%** e candidatura habilitada. O cálculo usa
    experiência na área (100, peso 3), disciplina cursada (100, peso 2) e conceito B (80, peso 1).
-7. Troque I3 por `6.5`: resultado `incompativel`, com justificativa. Remova a
-   referência do histórico: `incompleta`, índice nulo e orientação para completar
+7. Troque I3 por `6.5` para obter `incompativel`, com justificativa. Deixe o I3
+   em branco para obter `incompleta`, com índice nulo e orientação para completar
    o perfil. I3 exatamente 7 e créditos exatamente 40 atendem aos mínimos.
 8. Consulte `GET /api/simulacoes`: resultados anteriores preservam os dados
    usados no cálculo. Finalize com `POST /api/auth/logout`.
@@ -68,6 +69,7 @@ Requisições prontas: [examples/requisicoes.http](examples/requisicoes.http).
 | GET | /api/auth/me | Usuário atual |
 | POST | /api/auth/logout | Revoga a sessão atual |
 | GET / PUT | /api/perfil | Consulta/substitui o próprio perfil |
+| GET / PUT | /api/perfil/historico-escolar | Baixa/anexa o próprio histórico escolar em PDF de até 10 MB |
 | GET | /api/oportunidades/filtros | Opções disponíveis nos editais ativos |
 | GET | /api/oportunidades | Catálogo com filtros e paginação |
 | GET | /api/oportunidades/{id} | Detalhes e requisitos |
@@ -99,8 +101,10 @@ disciplinas, conceitos por disciplina e referências documentais. Créditos pode
 ou `creditos_concluidos` e `creditos_totais` juntos, nunca as duas fontes.
 Na contagem, o percentual é calculado sem arredondar antes da comparação.
 `experiencias=null` significa não informado; `[]` significa nenhuma experiência.
-O mesmo vale para disciplinas. Referências documentais são texto; não há
-upload, leitura de PDFs ou comprovação automática de autenticidade.
+O mesmo vale para disciplinas. O histórico escolar é enviado separadamente como
+PDF em `multipart/form-data`, no campo `arquivo`. A elegibilidade usa a presença
+do anexo para esse requisito. Referências de texto antigas ficam no perfil e não
+comprovam a presença do arquivo. O conteúdo e a autenticidade do PDF não são avaliados.
 
 Cada requisito declara `campo`, `rotulo`, `esperado`, `obrigatorio`, `peso`
 e eventualmente `chave`. Campos: `nivel`, `i3`, `creditos`, `idioma`,
@@ -143,7 +147,8 @@ e edital; editar dados não modifica simulações passadas.
 | RADAR_CORS_ORIGINS | http://127.0.0.1:8000,http://localhost:8000 | Origens autorizadas, separadas por vírgula |
 
 O PostgreSQL usa transações, chaves estrangeiras e validação de JSON. As tabelas
-são `usuarios`, `perfis`, `sessoes`, `oportunidades` e `simulacoes`. O seed preenche
+são `usuarios`, `perfis`, `historicos_escolares`, `sessoes`, `oportunidades` e `simulacoes`.
+O PDF fica em uma coluna binária `BYTEA`, com um anexo por perfil. O seed preenche
 configurações ausentes dos editais iniciais e preserva as já cadastradas, os prazos
 e os demais atributos. Senhas usam PBKDF2-SHA256
 com 600.000 iterações e salt individual. Somente o hash dos tokens fica no

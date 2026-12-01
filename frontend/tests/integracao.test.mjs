@@ -7,7 +7,7 @@ import { api, salvarToken, limparSessao } from '../api.js';
 
 const backend = fileURLToPath(new URL('../../backend/', import.meta.url));
 const python = process.env.RADAR_TEST_PYTHON || backend + '.venv/bin/python';
-const dependencias = spawnSync(python, ['-c', 'import fastapi, httpx'], { cwd: backend });
+const dependencias = spawnSync(python, ['-c', 'import fastapi, httpx, python_multipart'], { cwd: backend });
 
 test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulações e saída', {
   skip: dependencias.status !== 0 ? 'Ative as dependências do backend ou defina RADAR_TEST_PYTHON.' : false,
@@ -42,19 +42,23 @@ test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulaç
     if (mensagem.ready) { pronto(); return; }
     const pedido = pendentes.get(mensagem.id);
     pendentes.delete(mensagem.id);
-    pedido.resolve(new Response(mensagem.status === 204 ? null : mensagem.body, {
-      status: mensagem.status, headers: { 'Content-Type': 'application/json' },
+    pedido.resolve(new Response(mensagem.status === 204 ? null : Buffer.from(mensagem.body, 'base64'), {
+      status: mensagem.status, headers: mensagem.headers,
     }));
   });
   try {
     await inicio;
-    globalThis.fetch = (endereco, opcoes) => new Promise((resolve, reject) => {
-      const id = ++contador;
-      pendentes.set(id, { resolve, reject });
-      const url = new URL(endereco);
-      ponte.stdin.write(JSON.stringify({ id, method: opcoes.method, path: url.pathname + url.search,
-        headers: opcoes.headers, body: opcoes.body }) + '\n');
-    });
+    globalThis.fetch = async (endereco, opcoes) => {
+      const requisicao = new Request(endereco, opcoes);
+      const corpo = Buffer.from(await requisicao.arrayBuffer()).toString('base64');
+      return new Promise((resolve, reject) => {
+        const id = ++contador;
+        pendentes.set(id, { resolve, reject });
+        const url = new URL(endereco);
+        ponte.stdin.write(JSON.stringify({ id, method: opcoes.method, path: url.pathname + url.search,
+          headers: Object.fromEntries(requisicao.headers), body: corpo }) + '\n');
+      });
+    };
     const credenciais = { email: 'integracao@example.com', senha: 'senha-para-teste' };
     const conta = await api('/auth/cadastro', { method: 'POST', publico: true, body: { ...credenciais, nome: 'Estudante' } });
     await assert.rejects(api('/auth/login', { method: 'POST', publico: true,
@@ -80,6 +84,23 @@ test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulaç
     await api('/perfil', { method: 'PUT', body: perfil });
     assert.equal((await api('/perfil')).i3, 8.4);
     assert.deepEqual((await api('/perfil')).conceitos, perfil.conceitos);
+    assert.equal((await api('/oportunidades/milano/elegibilidade')).situacao, 'incompleta');
+    let pdfText = '%PDF-1.4\n%\x80\x81\x82\x83\n';
+    const objetos = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [] /Count 0 >>'];
+    const posicoes = objetos.map((objeto, indice) => {
+      const posicao = pdfText.length;
+      pdfText += `${indice + 1} 0 obj\n${objeto}\nendobj\n`;
+      return `${String(posicao).padStart(10, '0')} 00000 n \n`;
+    });
+    const xref = pdfText.length;
+    pdfText += `xref\n0 3\n0000000000 65535 f \n${posicoes.join('')}trailer\n<< /Size 3 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    const pdf = Buffer.from(pdfText, 'latin1');
+    const anexo = new FormData();
+    anexo.set('arquivo', new Blob([pdf], { type: 'application/pdf' }), 'histórico.pdf');
+    assert.deepEqual(await api('/perfil/historico-escolar', { method: 'PUT', body: anexo }), { nome: 'histórico.pdf' });
+    const download = await api('/perfil/historico-escolar', { arquivo: true });
+    assert.equal(download.type, 'application/pdf');
+    assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf);
     assert.equal((await api('/oportunidades/milano/elegibilidade')).situacao, 'elegivel');
     const segunda = await api('/oportunidades/milano/simulacoes', { method: 'POST' });
     assert.equal(segunda.indice, 97);
@@ -89,7 +110,7 @@ test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulaç
     await api('/perfil', { method: 'PUT', body: { ...perfil, i3: 6.5 } });
     assert.equal((await api('/oportunidades/milano/simulacoes', { method: 'POST' })).situacao, 'incompativel');
     assert.equal((await api(`/simulacoes/${segunda.id}`)).indice, 97);
-    await api('/perfil', { method: 'PUT', body: { ...perfil, documentos: {} } });
+    await api('/perfil', { method: 'PUT', body: { ...perfil, i3: null, documentos: {} } });
     assert.equal((await api('/oportunidades/milano/simulacoes', { method: 'POST' })).situacao, 'incompleta');
     assert.equal(await api('/auth/logout', { method: 'POST' }), null);
     limparSessao();
@@ -97,6 +118,7 @@ test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulaç
     salvarToken((await api('/auth/login', { method: 'POST', publico: true, body: credenciais })).access_token);
     assert.equal((await api('/simulacoes')).total, 4);
     assert.deepEqual((await api('/perfil')).documentos, {});
+    assert.equal((await api('/perfil')).historico_escolar, 'histórico.pdf');
   } finally {
     globalThis.fetch = originalFetch;
     ponte.stdin.end();

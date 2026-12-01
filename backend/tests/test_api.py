@@ -14,7 +14,7 @@ except ModuleNotFoundError as error:
 
 from app.config import Settings
 from app.main import create_app
-from tests.helpers import complete_profile
+from tests.helpers import complete_profile, school_transcript_pdf
 
 
 class ApiTests(unittest.TestCase):
@@ -40,6 +40,11 @@ class ApiTests(unittest.TestCase):
 
     def post(self, path, **kwargs):
         return self.client.post(path, headers=self.headers, **kwargs)
+
+    def upload_transcript(self, files=None):
+        if files is None:
+            files = {"arquivo": ("histórico.pdf", school_transcript_pdf(), "application/pdf")}
+        return self.client.put("/api/perfil/historico-escolar", headers=self.headers, files=files)
 
     def test_openapi_health_and_authentication_required(self):
         self.assertEqual(self.client.get("/api/saude").status_code, 200)
@@ -113,6 +118,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(first.json()["situacao"], "incompleta")
         response = self.client.put("/api/perfil", headers=self.headers, json=complete_profile())
         self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.upload_transcript().status_code, 200)
         start = perf_counter()
         second = self.post("/api/oportunidades/milano/simulacoes")
         self.assertEqual(second.status_code, 201, second.text)
@@ -124,6 +130,7 @@ class ApiTests(unittest.TestCase):
 
     def test_insufficient_required_criterion(self):
         self.client.put("/api/perfil", headers=self.headers, json=complete_profile(i3=6.5))
+        self.assertEqual(self.upload_transcript().status_code, 200)
         response = self.post("/api/oportunidades/milano/simulacoes")
         self.assertEqual(response.status_code, 201, response.text)
         self.assertEqual(response.json()["situacao"], "incompativel")
@@ -136,6 +143,7 @@ class ApiTests(unittest.TestCase):
         profile = complete_profile(nome="Meu perfil", disciplinas=["Aprendizado de Máquina"],
                                    conceitos={"Aprendizado de Máquina": "B"})
         self.client.put("/api/perfil", headers=self.headers, json=profile)
+        self.assertEqual(self.upload_transcript().status_code, 200)
         before = self.get("/api/perfil").json()
         self.assertEqual(self.get("/api/oportunidades/milano").status_code, 200)
         eligibility = self.get(path)
@@ -153,6 +161,7 @@ class ApiTests(unittest.TestCase):
                                    conceitos={"Aprendizado de Máquina": "B"})
         response = self.client.put("/api/perfil", headers=self.headers, json=profile)
         self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.upload_transcript().status_code, 200)
         saved = self.post("/api/oportunidades/milano/simulacoes").json()
         self.assertEqual(saved["indice"], 97)
         self.assertEqual(saved["formula"], "ponderada")
@@ -167,6 +176,43 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.get("/api/perfil").json()["conceitos"], {"Aprendizado de Máquina": "D"})
         self.assertEqual(self.get("/api/simulacoes").json()["total"], 2)
         self.assertEqual(self.get(f"/api/simulacoes/{saved['id']}").json(), saved)
+
+    def test_transcript_is_private_and_required_by_presence(self):
+        document = "/api/perfil/historico-escolar"
+        eligibility = "/api/oportunidades/milano/elegibilidade"
+        self.assertEqual(self.client.get(document).status_code, 401)
+        self.assertEqual(self.get(document).status_code, 404)
+        self.assertEqual(self.client.put("/api/perfil", headers=self.headers, json=complete_profile()).status_code, 200)
+        self.assertEqual(self.get(eligibility).json()["situacao"], "incompleta")
+        self.assertEqual(self.upload_transcript({"arquivo": ("falso.pdf", b"nao e um PDF", "application/pdf")}).status_code, 422)
+        self.assertEqual(self.get(document).status_code, 404)
+
+        upload = self.upload_transcript()
+        self.assertEqual(upload.status_code, 200, upload.text)
+        self.assertEqual(self.get("/api/perfil").json()["historico_escolar"], "histórico.pdf")
+        self.assertEqual(self.get(eligibility).json()["situacao"], "elegivel")
+        download = self.get(document)
+        self.assertEqual(download.content, school_transcript_pdf())
+        self.assertEqual(download.headers["content-type"], "application/pdf")
+        self.assertIn("attachment", download.headers["content-disposition"])
+        self.assertEqual(download.headers["cache-control"], "no-store")
+
+        rejected = self.upload_transcript({"arquivo": ("histórico.txt", school_transcript_pdf(), "text/plain")})
+        self.assertEqual(rejected.status_code, 422)
+        self.assertEqual(rejected.json()["codigo"], "historico_invalido")
+        oversized = self.upload_transcript({"arquivo": ("grande.pdf", bytes(10 * 1024 * 1024 + 1), "application/pdf")})
+        self.assertEqual(oversized.status_code, 413)
+        self.assertEqual(self.get(document).content, school_transcript_pdf())
+        replacement = self.upload_transcript({"arquivo": ("novo.pdf", school_transcript_pdf() + b"\n", "application/pdf")})
+        self.assertEqual(replacement.status_code, 200, replacement.text)
+        self.assertEqual(self.get(document).content, school_transcript_pdf() + b"\n")
+
+        other_account = {"email": "segundo@example.com", "senha": "outra-senha"}
+        self.client.post("/api/auth/cadastro", json={"nome": "Outro", **other_account})
+        token = self.client.post("/api/auth/login", json=other_account).json()["access_token"]
+        other_headers = {"Authorization": f"Bearer {token}"}
+        self.assertEqual(self.client.get(document, headers=other_headers).status_code, 404)
+        self.assertIsNone(self.client.get("/api/perfil", headers=other_headers).json()["historico_escolar"])
 
     def test_other_user_cannot_read_saved_simulation(self):
         identifier = self.post("/api/oportunidades/milano/simulacoes").json()["id"]

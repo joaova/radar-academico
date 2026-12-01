@@ -59,13 +59,33 @@ class Repository:
         self.connection.execute("DELETE FROM sessoes WHERE token_hash = ?", (digest,))
 
     def profile(self, user_id):
-        row = self.connection.execute("SELECT * FROM perfis WHERE usuario_id = ?", (user_id,)).fetchone()
-        return {"dados": json.loads(row["dados"]), "atualizado_em": row["atualizado_em"]} if row else None
+        row = self.connection.execute(
+            "SELECT p.dados, p.atualizado_em, h.nome AS historico_escolar "
+            "FROM perfis p LEFT JOIN historicos_escolares h ON h.usuario_id = p.usuario_id "
+            "WHERE p.usuario_id = ?", (user_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        profile = {**json.loads(row["dados"]), "historico_escolar": row["historico_escolar"]}
+        return {"dados": profile, "atualizado_em": row["atualizado_em"]}
 
     def update_profile(self, user_id, profile, now):
         self.connection.execute("UPDATE perfis SET dados = ?, atualizado_em = ? WHERE usuario_id = ?",
                                 (dump(profile), now, user_id))
         self.connection.execute("UPDATE usuarios SET nome = ? WHERE id = ?", (profile["nome"], user_id))
+
+    def save_school_transcript(self, user_id, name, content):
+        return self.connection.execute(
+            "INSERT INTO historicos_escolares(usuario_id, nome, conteudo) "
+            "SELECT usuario_id, ?, ? FROM perfis WHERE usuario_id = ? "
+            "ON CONFLICT(usuario_id) DO UPDATE SET nome = excluded.nome, conteudo = excluded.conteudo",
+            (name, content, user_id),
+        ).rowcount == 1
+
+    def school_transcript(self, user_id):
+        return self.connection.execute(
+            "SELECT nome, conteudo FROM historicos_escolares WHERE usuario_id = ?", (user_id,),
+        ).fetchone()
 
     def opportunity(self, opportunity_id):
         row = self.connection.execute("SELECT * FROM oportunidades WHERE id = ?", (opportunity_id,)).fetchone()

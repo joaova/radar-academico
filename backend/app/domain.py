@@ -55,6 +55,8 @@ def criterion_value(profile: dict, opportunity: dict, criterion: dict):
         expected = key or opportunity["area"]
         return "Sim" if normalize(expected) in {normalize(v) for v in values} else "Não"
     if field == "documento":
+        if key == "historico_escolar":
+            return "Presente" if profile.get("historico_escolar") else None
         return profile.get("documentos", {}).get(key)
     if field == "desempenho":
         subjects = {normalize(name) for name in profile.get("disciplinas") or []}

@@ -62,19 +62,19 @@ Abra pelo servidor HTTP: abrir os HTML diretamente pela pasta pode bloquear mód
 1. Crie uma conta e entre. O perfil é individual e fica salvo no banco; não há preenchimento automático ao abrir um edital.
 2. Combine país **Itália**, idioma **Inglês**, nível **Graduação** e duração de **6 a 6 meses**: o catálogo inicial retorna Milão.
 3. Abra Milão e clique em **Verificar minha elegibilidade**. Uma conta nova apresenta informações pendentes, sem criar uma simulação no histórico.
-4. Em **Perfil**, informe nível **Graduação**, I3 **8,6**, créditos **60%**, Inglês **B2** e referência do histórico escolar, por exemplo `historico-escolar.pdf`.
+4. Em **Perfil**, anexe um histórico escolar em PDF de até 10 MB. Informe nível **Graduação**, I3 **8,6**, créditos **60%** e Inglês **B2**.
 5. Marque as experiências como informadas e inclua **Engenharia e Tecnologia**. Marque as disciplinas como informadas, adicione **Aprendizado de Máquina** e selecione o conceito **B** no campo correspondente. Salve o perfil.
 6. Volte a Milão e verifique a elegibilidade novamente. Os requisitos atendidos liberam **Candidatar-se** e **Simular compatibilidade**; a candidatura não exige pontuação mínima nem executar a simulação.
 7. Clique em **Simular compatibilidade**. O resultado é calculado pela API, salvo no histórico e aberto na tela de resultado. Para os dados acima, o índice de Milão é **97%**: `(100×3 + 100×2 + 80×1) ÷ 6`, arredondado.
 8. Troque o conceito por **D** e simule novamente: o índice passa a **83%**, mantendo a elegibilidade e preservando os **97%** da primeira simulação.
-9. Troque I3 por **6,5** para demonstrar um requisito não atendido. Remova a referência do histórico para demonstrar avaliação incompleta. Em ambos os casos, a verificação bloqueia as ações na tela de detalhes.
+9. Troque I3 por **6,5** para demonstrar um requisito não atendido. Para demonstrar avaliação incompleta, deixe o I3 em branco. Em ambos os casos, a verificação bloqueia as ações na tela de detalhes.
 10. Use **Sair** e entre novamente: perfil, conceitos e resultados continuam vinculados à conta.
 
 Para preparar uma conta de apresentação, cadastre uma conta comum e salve esses dados uma vez. O perfil completo sugerido está em [backend/examples/perfil.json](backend/examples/perfil.json), que também pode ser enviado pelo `PUT /api/perfil` na documentação da API. A aplicação não cria usuários nem define senhas automaticamente.
 
 Os conceitos são declarados pelo aluno: **A = 100%, B = 80%, C = 60%, D/FF = 0%**. Sem conceito, o desempenho recebe 0%; a disciplina cursada ainda pontua na dimensão de experiência. Os critérios e a fórmula de cada edital vêm da API e ficam preservados no resultado. Milão usa média ponderada, Estocolmo geométrica e Salamanca simples. Paris não possui critérios adicionais e apresenta índice **não aplicável**.
 
-Os critérios obrigatórios determinam apenas a elegibilidade. O índice considera os adicionais e mede aderência, sem estimar probabilidade de aprovação. A referência documental é texto, sem envio de arquivo, e o projeto não executa candidaturas. Os editais iniciais são fictícios, com prazo definido na primeira inserção.
+Os critérios obrigatórios determinam apenas a elegibilidade. O índice considera os adicionais e mede aderência, sem estimar probabilidade de aprovação. Para o histórico escolar, a avaliação verifica se o PDF está anexado. O projeto não executa candidaturas. Os editais iniciais são fictícios, com prazo definido na primeira inserção.
 
 ## Configuração da conexão
 

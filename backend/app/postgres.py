@@ -11,7 +11,9 @@ from psycopg.rows import dict_row
 from .database import SCHEMA
 
 # Mantém JSON como texto para compartilhar o repositório; PostgreSQL valida o conteúdo.
-POSTGRES_SCHEMA = re.sub(r"json_valid\((\w+)\)", r"(\1::jsonb IS NOT NULL)", SCHEMA)
+POSTGRES_SCHEMA = re.sub(r"json_valid\((\w+)\)", r"(\1::jsonb IS NOT NULL)", SCHEMA).replace(
+    "conteudo BLOB", "conteudo BYTEA",
+)
 
 
 class PostgresConnection:

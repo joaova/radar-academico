@@ -42,9 +42,20 @@ Content-Type: application/json
   "idiomas": {"Inglês": "B2"},
   "experiencias": ["Engenharia e Tecnologia"],
   "disciplinas": ["Aprendizado de Máquina"],
-  "conceitos": {"Aprendizado de Máquina": "B"},
-  "documentos": {"historico_escolar": "historico-escolar-exemplo.pdf"}
+  "conceitos": {"Aprendizado de Máquina": "B"}
 }
+
+### Anexar histórico escolar (ajuste o caminho para seu PDF)
+PUT {{base}}/api/perfil/historico-escolar
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=radar-historico
+
+--radar-historico
+Content-Disposition: form-data; name="arquivo"; filename="historico-escolar.pdf"
+Content-Type: application/pdf
+
+< ./historico-escolar.pdf
+--radar-historico--
 
 ### Verificar elegibilidade sem criar simulação
 GET {{base}}/api/oportunidades/milano/elegibilidade

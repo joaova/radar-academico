@@ -19,6 +19,11 @@ CREATE TABLE IF NOT EXISTS perfis (
     dados TEXT NOT NULL CHECK(json_valid(dados)),
     atualizado_em TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS historicos_escolares (
+    usuario_id TEXT PRIMARY KEY REFERENCES perfis(usuario_id) ON DELETE CASCADE,
+    nome TEXT NOT NULL,
+    conteudo BLOB NOT NULL CHECK(length(conteudo) BETWEEN 1 AND (10 * 1024 * 1024))
+);
 CREATE TABLE IF NOT EXISTS sessoes (
     token_hash TEXT PRIMARY KEY,
     usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,

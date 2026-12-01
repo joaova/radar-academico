@@ -1,6 +1,7 @@
 """Casos de uso e transações; a camada HTTP somente adapta entrada/saída."""
 
 from datetime import datetime, timedelta, timezone
+import re
 import sqlite3
 from uuid import uuid4
 
@@ -10,6 +11,8 @@ from .domain import credit_percentage, is_active, simulate, eligibility
 from .errors import ApplicationError
 from .repository import Repository
 from .security import create_token, hash_password, token_digest, verify_password
+
+MAX_TRANSCRIPT_BYTES = 10 * 1024 * 1024
 
 
 def utc_now():
@@ -93,6 +96,29 @@ class RadarService:
                 raise ApplicationError(404, "perfil_inexistente", "Perfil não encontrado.")
             repository.update_profile(user_id, profile, utc_now().isoformat())
         return self.get_profile(user_id)
+
+    def save_school_transcript(self, user_id, filename, content):
+        if len(content) > MAX_TRANSCRIPT_BYTES:
+            raise ApplicationError(413, "historico_muito_grande", "Envie um PDF de até 10 MB.")
+        name = filename.replace("\\", "/").rsplit("/", 1)[-1]
+        name = "".join(character for character in name if character.isprintable()).strip()
+        trailer = re.search(rb"startxref\s+([0-9]{1,10})\s+%%EOF[\x00\t\n\x0c\r ]*\Z", content[-1024:])
+        offset = int(trailer[1]) if trailer else len(content)
+        if (not name.lower().endswith(".pdf") or not re.match(rb"%PDF-[0-9]\.[0-9][\r\n]", content)
+                or not re.match(rb"(?:xref\s|[0-9]+\s+[0-9]+\s+obj\s)", content[offset:offset + 64])):
+            raise ApplicationError(422, "historico_invalido", "Selecione um histórico escolar em formato PDF.")
+        name = (name[:-4][:196].strip() or "historico-escolar") + ".pdf"
+        with self.database.connect() as connection:
+            if not Repository(connection).save_school_transcript(user_id, name, content):
+                raise ApplicationError(404, "perfil_inexistente", "Perfil não encontrado.")
+        return name
+
+    def school_transcript(self, user_id):
+        with self.database.connect() as connection:
+            transcript = Repository(connection).school_transcript(user_id)
+        if transcript is None:
+            raise ApplicationError(404, "historico_inexistente", "Seu perfil ainda não tem um histórico escolar anexado.")
+        return transcript
 
     def catalog(self, filters):
         with self.database.connect() as connection:

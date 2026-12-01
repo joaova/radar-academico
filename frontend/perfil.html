@@ -9,6 +9,7 @@
   <section class="bg-surface-container-lowest shadow-md rounded-2xl p-space-lg md:p-space-xl">
     <h1 class="font-headline-md text-headline-md font-bold">Perfil acadêmico</h1>
     <p class="mt-space-xs mb-space-lg text-on-surface-variant">Atualize os dados usados na simulação. As informações são salvas na sua conta.</p>
+    <form id="form-historico-escolar"></form>
     <form id="form-perfil" class="grid gap-space-lg">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
         <label>Nome<input id="nome-perfil" class="radar-campo" required maxlength="200" autocomplete="name"></label>
@@ -22,11 +23,26 @@
       </div>
       <fieldset><legend class="font-bold mb-space-sm">Proficiência por idioma</legend><div id="idiomas-perfil" class="grid grid-cols-1 sm:grid-cols-3 gap-space-md"></div></fieldset>
       <fieldset><legend class="font-bold mb-space-sm">Experiência por área</legend><label><input id="experiencias-informadas" type="checkbox"> Informei minhas experiências (campo vazio significa nenhuma experiência)</label><label>Áreas em que tem experiência, uma por linha<textarea id="experiencias-perfil" class="radar-campo" rows="3" placeholder="Ex.: Engenharia e Tecnologia"></textarea></label></fieldset>
+      <section id="secao-historico-escolar" class="grid gap-space-xs" aria-labelledby="titulo-historico-escolar">
+        <h2 id="titulo-historico-escolar" class="font-bold">Histórico escolar</h2>
+        <p id="status-historico-escolar" role="status"></p>
+        <label id="area-historico-escolar" class="radar-envio-pdf" for="historico-escolar">
+          <input id="historico-escolar" class="sr-only" form="form-historico-escolar" type="file" name="arquivo" accept=".pdf,application/pdf" aria-describedby="ajuda-historico-escolar" required>
+          <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+          <span><strong>Selecione um PDF</strong> ou arraste o arquivo até aqui</span>
+        </label>
+        <p id="ajuda-historico-escolar" class="text-body-sm text-on-surface-variant">Limite de 10 MB. O envio de um novo PDF substitui o anexo anterior.</p>
+        <p id="selecao-historico-escolar" class="text-body-sm break-words" role="status" hidden></p>
+        <div class="flex flex-wrap gap-space-sm">
+          <button id="enviar-historico-escolar" form="form-historico-escolar" class="radar-botao" type="submit">Anexar PDF</button>
+          <button id="baixar-historico-escolar" class="radar-botao-secundario" type="button" hidden>Baixar PDF</button>
+        </div>
+        <p id="erro-historico-escolar" class="text-error" role="alert" hidden></p>
+      </section>
       <fieldset><legend class="font-bold mb-space-sm">Disciplinas cursadas</legend><label><input id="disciplinas-informadas" type="checkbox"> Informei minhas disciplinas (campo vazio significa nenhuma)</label><label>Uma disciplina por linha<textarea id="disciplinas-perfil" class="radar-campo" rows="3"></textarea></label></fieldset>
       <fieldset><legend class="font-bold mb-space-sm">Conceitos das disciplinas</legend><p class="text-body-sm text-on-surface-variant mb-space-sm">Informe o conceito obtido em cada disciplina cursada. Pontuação: A = 100%, B = 80%, C = 60%, D ou FF = 0%. Sem conceito informado, o desempenho recebe 0%, sem impedir a elegibilidade.</p><p id="sem-disciplinas-conceitos" class="text-body-sm text-on-surface-variant">Adicione disciplinas cursadas para informar seus conceitos.</p><div id="conceitos-perfil" class="grid grid-cols-1 sm:grid-cols-2 gap-space-md"></div></fieldset>
-      <label>Referência do histórico escolar<input id="historico-escolar" class="radar-campo" maxlength="1000" placeholder="Ex.: historico-escolar.pdf"><span class="text-body-sm text-on-surface-variant">Informe o nome ou endereço do documento. Não há envio de arquivo nesta etapa.</span></label>
       <p id="erro-perfil" role="alert" class="text-error" hidden></p>
-      <div><button class="px-space-lg py-space-sm rounded-full bg-primary text-on-primary font-bold" type="submit">Salvar perfil</button></div>
+      <div><button id="salvar-perfil" class="px-space-lg py-space-sm rounded-full bg-primary text-on-primary font-bold" type="submit">Salvar perfil</button></div>
     </form>
   </section>
 </div></main><footer class="w-full bg-surface-container-lowest shadow-[0_-1px_12px_rgba(11,28,48,0.02)] mt-space-2xl"><div class="max-w-[1440px] mx-auto px-margin-desktop py-space-xl flex flex-col md:flex-row items-center justify-between gap-gutter"><div class="flex flex-col sm:flex-row items-center gap-space-md text-center sm:text-left"><a href="index.html" class="flex items-center gap-space-xs cursor-pointer hover:opacity-80 transition-opacity" data-catalogo=""><div class="w-6 h-6 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 text-primary"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.5" fill="currentColor"></circle><path d="M12 3v9l6 3"></path></svg></div><span class="font-label-md text-label-md text-primary font-bold">Radar Acadêmico</span></a><span class="hidden sm:inline text-outline-variant font-body-sm text-body-sm">•</span><span class="font-body-sm text-body-sm text-on-surface-variant">© 2024 Portal de Mobilidade Acadêmica Internacional.</span></div><div class="flex flex-wrap items-center justify-center gap-space-lg"></div></div></footer>

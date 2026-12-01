@@ -3,7 +3,11 @@ from datetime import timedelta
 import unittest
 
 from app.domain import credit_percentage, is_active, simulate, today
-from tests.helpers import complete_profile, opportunity
+from tests.helpers import complete_profile as profile_input, opportunity
+
+
+def complete_profile(**changes):
+    return {**profile_input(), "historico_escolar": "historico-escolar.pdf", **changes}
 
 
 class SimulationTests(unittest.TestCase):
@@ -34,7 +38,7 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(result["ausentes"][0]["campo"], "experiencia")
 
     def test_missing_required_document(self):
-        result = simulate(complete_profile(documentos={}), opportunity())
+        result = simulate(complete_profile(historico_escolar=None), opportunity())
         self.assertEqual(result["situacao"], "incompleta")
         self.assertIsNone(result["indice"])
         self.assertTrue(result["completar_perfil"])

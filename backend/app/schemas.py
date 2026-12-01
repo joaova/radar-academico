@@ -111,7 +111,11 @@ class Profile(Model):
         return self
 
 
-class ProfileResponse(Profile):
+class ProfileSnapshot(Profile):
+    historico_escolar: Text | None = None
+
+
+class ProfileResponse(ProfileSnapshot):
     usuario_id: str
     atualizado_em: datetime
     creditos_percentual: float | None
@@ -250,7 +254,7 @@ class Eligibility(Model):
     atendidos: list[CriterionResult]
     nao_atendidos: list[CriterionResult]
     ausentes: list[CriterionResult]
-    perfil_snapshot: Profile
+    perfil_snapshot: ProfileSnapshot
 
 
 class Simulation(Model):
@@ -273,7 +277,7 @@ class Simulation(Model):
     atendidos: list[CriterionResult]
     nao_atendidos: list[CriterionResult]
     ausentes: list[CriterionResult]
-    perfil_snapshot: Profile
+    perfil_snapshot: ProfileSnapshot
     oportunidade_snapshot: Opportunity
 
 

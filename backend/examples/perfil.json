@@ -21,9 +21,6 @@
     "Energias Renováveis",
     "Finanças Corporativas"
   ],
-  "documentos": {
-    "historico_escolar": "historico-escolar-exemplo.pdf"
-  },
   "conceitos": {
     "Aprendizado de Máquina": "B",
     "Energias Renováveis": "C",

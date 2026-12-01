@@ -71,6 +71,26 @@ button:disabled, [aria-disabled="true"] { opacity: .55; cursor: wait; }
 button:disabled { cursor: default; }
 input:disabled, textarea:disabled { background: #eef1f5; }
 textarea.radar-campo { resize: vertical; }
+
+#secao-historico-escolar { scroll-margin-top: 8rem; }
+.radar-envio-pdf {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+  padding: 1.25rem 1rem;
+  border: 2px dashed #94a3b8;
+  border-radius: .9rem;
+  background: #f8fafc;
+  color: #006194;
+  text-align: center;
+  cursor: pointer;
+}
+.radar-envio-pdf > span { pointer-events: none; }
+.radar-envio-pdf:hover,
+.radar-envio-pdf.is-arrastando { border-color: #006194; background: #e0effe; }
+.radar-envio-pdf:focus-within { outline: 2px solid #006194; outline-offset: 2px; }
+
 #erro-catalogo, #erro-historico { padding: 1rem 0; color: #ba1a1a; }
 #erro-catalogo button, #erro-historico button { margin-top: .75rem; }
 @media (max-width: 760px) {

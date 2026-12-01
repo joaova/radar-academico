@@ -574,6 +574,9 @@ function renderResultadoElegibilidade(resultado) {
     ...(resultado.situacao === 'elegivel' ? [`✓ ${resultado.atendidos.length} de ${resultado.atendidos.length} requisitos obrigatórios atendidos.`] : []),
   ];
   $('#lista-motivos-elegibilidade').replaceChildren(...motivos.map(m => criarElemento('li', '', m)));
+  const anexarHistorico = $('#anexar-historico-elegibilidade');
+  anexarHistorico.href = url('perfil') + '#secao-historico-escolar';
+  anexarHistorico.hidden = !resultado.ausentes.some(c => c.campo === 'documento' && c.chave === 'historico_escolar');
   const elegivel = resultado.situacao === 'elegivel';
   $('#btn-candidatar').disabled = !elegivel;
   $('#btn-simular-compatibilidade').disabled = !elegivel;
@@ -845,6 +848,97 @@ async function iniciarResultado() {
   conectarSimulacao($('#simular-novamente'));
 }
 
+function iniciarHistoricoEscolar(nome) {
+  const formulario = $('#form-historico-escolar');
+  const entrada = $('#historico-escolar');
+  const zona = $('#area-historico-escolar');
+  const selecao = $('#selecao-historico-escolar');
+  const enviar = $('#enviar-historico-escolar');
+  const baixar = $('#baixar-historico-escolar');
+  const erro = $('#erro-historico-escolar');
+  const caminho = '/perfil/historico-escolar';
+
+  function atualizarStatus() {
+    $('#status-historico-escolar').textContent = nome ? `Anexado: ${nome}` : 'Nenhum histórico escolar anexado.';
+    baixar.hidden = !nome;
+  }
+
+  function mostrarSelecao() {
+    erro.hidden = true;
+    const arquivo = entrada.files[0];
+    if (arquivo && (!/\.pdf$/i.test(arquivo.name) || arquivo.size > 10 * 1024 * 1024)) {
+      entrada.value = '';
+      mostrarErro(erro, new Error('Selecione um arquivo PDF de até 10 MB.'));
+    }
+    const selecionado = entrada.files[0];
+    selecao.hidden = !selecionado;
+    selecao.textContent = selecionado ? `Selecionado: ${selecionado.name}` : '';
+  }
+
+  atualizarStatus();
+  entrada.addEventListener('change', mostrarSelecao);
+  zona.addEventListener('dragover', evento => {
+    if (!evento.dataTransfer.types.includes('Files')) return;
+    evento.preventDefault();
+    evento.dataTransfer.dropEffect = entrada.disabled ? 'none' : 'copy';
+    zona.classList.toggle('is-arrastando', !entrada.disabled);
+  });
+  zona.addEventListener('dragleave', () => zona.classList.remove('is-arrastando'));
+  zona.addEventListener('drop', evento => {
+    if (!evento.dataTransfer.types.includes('Files')) return;
+    evento.preventDefault();
+    zona.classList.remove('is-arrastando');
+    if (entrada.disabled) return;
+    if (evento.dataTransfer.files.length !== 1) {
+      mostrarErro(erro, new Error('Solte um único arquivo PDF.'));
+      return;
+    }
+    entrada.files = evento.dataTransfer.files;
+    mostrarSelecao();
+  });
+  formulario.addEventListener('submit', async evento => {
+    evento.preventDefault();
+    if (enviar.disabled || !entrada.files.length) return;
+    erro.hidden = true;
+    const dados = new FormData(formulario);
+    entrada.disabled = true;
+    enviar.disabled = true;
+    baixar.disabled = true;
+    try {
+      ({ nome } = await api(caminho, { method: 'PUT', body: dados }));
+      formulario.reset();
+      mostrarSelecao();
+      atualizarStatus();
+    } catch (falha) {
+      mostrarErro(erro, falha);
+    } finally {
+      entrada.disabled = false;
+      enviar.disabled = false;
+      baixar.disabled = false;
+    }
+  });
+
+  baixar.addEventListener('click', async () => {
+    erro.hidden = true;
+    enviar.disabled = true;
+    baixar.disabled = true;
+    try {
+      const pdf = await api(caminho, { arquivo: true });
+      const endereco = URL.createObjectURL(pdf);
+      const link = document.createElement('a');
+      link.href = endereco;
+      link.download = nome;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(endereco), 1000);
+    } catch (falha) {
+      mostrarErro(erro, falha);
+    } finally {
+      enviar.disabled = false;
+      baixar.disabled = false;
+    }
+  });
+}
+
 async function iniciarPerfil() {
   perfil = await api('/perfil');
   // O ID basta para retornar ao edital; resultados anteriores continuam preservados.
@@ -861,7 +955,7 @@ async function iniciarPerfil() {
   $('#creditos-totais').value = perfil.creditos_totais ?? '';
   $('#fonte-creditos').value = perfil.creditos_totais === null ? 'percentual' : 'contagem';
   opcoes($('#areas-perfil'), areas);
-  $('#historico-escolar').value = perfil.documentos.historico_escolar ?? '';
+  iniciarHistoricoEscolar(perfil.historico_escolar);
   function fonteCreditos() {
     const contagem = $('#fonte-creditos').value === 'contagem';
     $('#campo-percentual').hidden = contagem;
@@ -924,7 +1018,7 @@ async function iniciarPerfil() {
   entradaDisciplinas.addEventListener('input', atualizarConceitos);
   disciplinasInformadas.addEventListener('change', atualizarConceitos);
   atualizarConceitos();
-  const botao = $('#form-perfil button[type="submit"]');
+  const botao = $('#salvar-perfil');
   botao.textContent = simularAoSalvar ? 'Salvar perfil e simular novamente' : 'Salvar perfil';
   let salvando = false;
   $('#form-perfil').addEventListener('submit', async evento => {
@@ -939,10 +1033,6 @@ async function iniciarPerfil() {
       mostrarErro($('#erro-perfil'), new Error('Créditos concluídos não podem exceder os créditos totais.'));
       return;
     }
-    const documentos = { ...perfil.documentos };
-    const historico = $('#historico-escolar').value.trim();
-    if (historico) documentos.historico_escolar = historico;
-    else delete documentos.historico_escolar;
     // PUT aceita apenas os campos de entrada; metadados da resposta não são reenviados.
     const atualizado = {
       nome: $('#nome-perfil').value.trim(), curso: $('#curso-perfil').value.trim() || null,
@@ -953,7 +1043,7 @@ async function iniciarPerfil() {
       idiomas: Object.fromEntries($$('[data-idioma]').filter(e => e.value).map(e => [e.dataset.idioma, e.value])),
       experiencias: lista('experiencias'), disciplinas: lista('disciplinas'),
       conceitos: Object.fromEntries($$('[data-disciplina-conceito]').filter(c => c.value)
-        .map(c => [c.dataset.disciplinaConceito, c.value])), documentos,
+        .map(c => [c.dataset.disciplinaConceito, c.value])), documentos: perfil.documentos,
     };
     salvando = true;
     botao.disabled = true;
@@ -1076,6 +1166,10 @@ async function iniciar() {
     if (perfil) atualizarSlots(document, { nomePerfil: perfil.nome });
     links();
     principal.hidden = false;
+    if (pagina === 'perfil' && location.hash === '#secao-historico-escolar') {
+      $('#secao-historico-escolar').scrollIntoView({ block: 'start' });
+      $('#historico-escolar').focus({ preventScroll: true });
+    }
     $('#estado-pagina').hidden = true;
   } catch (erro) {
     if (erro instanceof ApiError && erro.status === 401) return;

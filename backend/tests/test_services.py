@@ -13,7 +13,7 @@ from app.schemas import Profile, Simulation
 from app.security import hash_password, token_digest, verify_password
 from app.seed import seed_catalog
 from app.services import AuthService, RadarService, utc_now
-from tests.helpers import complete_profile, opportunity
+from tests.helpers import complete_profile, opportunity, school_transcript_pdf
 
 
 class ServiceTests(unittest.TestCase):
@@ -98,6 +98,7 @@ class ServiceTests(unittest.TestCase):
         first = self.radar.simulate(self.user_id, "milano")
         self.assertEqual(first["situacao"], "incompleta")
         self.radar.update_profile(self.user_id, complete_profile())
+        self.radar.save_school_transcript(self.user_id, "historico.pdf", school_transcript_pdf())
         second = self.radar.simulate(self.user_id, "milano")
         self.assertEqual(second["situacao"], "compativel")
         self.assertEqual(second["indice"], 0)
@@ -239,6 +240,7 @@ class ServiceTests(unittest.TestCase):
 
     def test_rnf01_simulation_under_three_seconds(self):
         self.radar.update_profile(self.user_id, complete_profile())
+        self.radar.save_school_transcript(self.user_id, "historico.pdf", school_transcript_pdf())
         start = perf_counter()
         result = self.radar.simulate(self.user_id, "milano")
         elapsed = perf_counter() - start

@@ -1,4 +1,5 @@
 """Transporte de testes por stdin/stdout para a API real, sem abrir portas."""
+from base64 import b64decode, b64encode
 import json
 from pathlib import Path
 import selectors
@@ -25,6 +26,7 @@ with TemporaryDirectory() as temp:
         for linha in sys.stdin:
             pedido = json.loads(linha)
             resposta = client.request(pedido['method'], pedido['path'],
-                                      headers=pedido['headers'], content=pedido.get('body'))
+                                      headers=pedido['headers'], content=b64decode(pedido['body']))
             print(json.dumps({'id': pedido['id'], 'status': resposta.status_code,
-                              'body': resposta.text}), flush=True)
+                              'headers': dict(resposta.headers),
+                              'body': b64encode(resposta.content).decode('ascii')}), flush=True)
