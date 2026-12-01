@@ -75,8 +75,9 @@ test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulaç
     assert.equal((await api('/oportunidades?pais=Jap%C3%A3o')).total, 0);
     assert.equal((await api('/oportunidades/milano/elegibilidade')).situacao, 'incompleta');
     assert.equal((await api('/simulacoes')).total, 0);
-    const primeira = await api('/oportunidades/milano/simulacoes', { method: 'POST' });
-    assert.equal(primeira.situacao, 'incompleta');
+    const simular = () => api('/oportunidades/milano/simulacoes', { method: 'POST' });
+    await assert.rejects(simular, erro => erro.status === 409 && /informações obrigatórias/.test(erro.message));
+    assert.equal((await api('/simulacoes')).total, 0);
     const perfil = { nome: 'Estudante', curso: 'Engenharia de Software', area: 'Engenharia e Tecnologia',
       nivel: 'graduação', i3: 8.4, creditos: 58, creditos_concluidos: null, creditos_totais: null,
       idiomas: { Inglês: 'B2' }, experiencias: ['Engenharia e Tecnologia'], disciplinas: ['Aprendizado de Máquina'],
@@ -102,21 +103,21 @@ test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulaç
     assert.equal(download.type, 'application/pdf');
     assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf);
     assert.equal((await api('/oportunidades/milano/elegibilidade')).situacao, 'elegivel');
-    const segunda = await api('/oportunidades/milano/simulacoes', { method: 'POST' });
-    assert.equal(segunda.indice, 97);
-    assert.equal(segunda.candidatura_habilitada, true);
-    assert.equal((await api(`/simulacoes/${primeira.id}`)).situacao, 'incompleta');
-    assert.equal((await api('/simulacoes')).total, 2);
+    const primeira = await simular();
+    assert.equal(primeira.indice, 97);
+    assert.equal(primeira.candidatura_habilitada, true);
+    assert.equal((await api('/simulacoes')).total, 1);
     await api('/perfil', { method: 'PUT', body: { ...perfil, i3: 6.5 } });
-    assert.equal((await api('/oportunidades/milano/simulacoes', { method: 'POST' })).situacao, 'incompativel');
-    assert.equal((await api(`/simulacoes/${segunda.id}`)).indice, 97);
+    await assert.rejects(simular, erro => erro.status === 409 && /não está elegível/.test(erro.message));
     await api('/perfil', { method: 'PUT', body: { ...perfil, i3: null, documentos: {} } });
-    assert.equal((await api('/oportunidades/milano/simulacoes', { method: 'POST' })).situacao, 'incompleta');
+    await assert.rejects(simular, erro => erro.status === 409 && /informações obrigatórias/.test(erro.message));
+    assert.equal((await api('/simulacoes')).total, 1);
+    assert.deepEqual(await api(`/simulacoes/${primeira.id}`), primeira);
     assert.equal(await api('/auth/logout', { method: 'POST' }), null);
     limparSessao();
     // Entrar novamente confirma a persistência do perfil e do histórico.
     salvarToken((await api('/auth/login', { method: 'POST', publico: true, body: credenciais })).access_token);
-    assert.equal((await api('/simulacoes')).total, 4);
+    assert.equal((await api('/simulacoes')).total, 1);
     assert.deepEqual((await api('/perfil')).documentos, {});
     assert.equal((await api('/perfil')).historico_escolar, 'histórico.pdf');
   } finally {

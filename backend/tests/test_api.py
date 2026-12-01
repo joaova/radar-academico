@@ -112,29 +112,40 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["creditos_percentual"], 40)
 
-    def test_complete_profile_and_resimulate_preserves_first_result(self):
-        first = self.post("/api/oportunidades/milano/simulacoes")
-        self.assertEqual(first.status_code, 201, first.text)
-        self.assertEqual(first.json()["situacao"], "incompleta")
+    def test_incomplete_profile_cannot_simulate_until_eligible(self):
+        path = "/api/oportunidades/milano/simulacoes"
+        blocked = self.post(path)
+        self.assertEqual(blocked.status_code, 409, blocked.text)
+        self.assertEqual(blocked.json()["codigo"], "avaliacao_incompleta")
+        self.assertEqual(self.get("/api/simulacoes").json()["total"], 0)
         response = self.client.put("/api/perfil", headers=self.headers, json=complete_profile())
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(self.upload_transcript().status_code, 200)
+        self.assertEqual(self.get("/api/simulacoes").json()["total"], 0)
         start = perf_counter()
-        second = self.post("/api/oportunidades/milano/simulacoes")
-        self.assertEqual(second.status_code, 201, second.text)
+        simulated = self.post(path)
+        self.assertEqual(simulated.status_code, 201, simulated.text)
         self.assertLess(perf_counter() - start, 3)
-        self.assertEqual(second.json()["indice"], 0)
-        self.assertTrue(second.json()["candidatura_habilitada"])
-        self.assertEqual(self.get(f"/api/simulacoes/{first.json()['id']}").json(), first.json())
-        self.assertEqual(self.get("/api/simulacoes").json()["total"], 2)
+        self.assertEqual(simulated.json()["indice"], 0)
+        self.assertTrue(simulated.json()["candidatura_habilitada"])
+        self.assertEqual(self.get("/api/simulacoes").json()["total"], 1)
 
-    def test_insufficient_required_criterion(self):
-        self.client.put("/api/perfil", headers=self.headers, json=complete_profile(i3=6.5))
+    def test_simulation_rechecks_eligibility_when_profile_changes(self):
+        path = "/api/oportunidades/milano/simulacoes"
+        self.client.put("/api/perfil", headers=self.headers, json=complete_profile())
         self.assertEqual(self.upload_transcript().status_code, 200)
-        response = self.post("/api/oportunidades/milano/simulacoes")
-        self.assertEqual(response.status_code, 201, response.text)
-        self.assertEqual(response.json()["situacao"], "incompativel")
-        self.assertFalse(response.json()["candidatura_habilitada"])
+        saved = self.post(path)
+        self.assertEqual(saved.status_code, 201, saved.text)
+        self.assertEqual(self.get("/api/oportunidades/milano/elegibilidade").json()["situacao"], "elegivel")
+        for changes in ({"i3": 6.5}, {"i3": 6.5, "idiomas": {}}):
+            with self.subTest(changes=changes):
+                self.client.put("/api/perfil", headers=self.headers, json=complete_profile(**changes))
+                blocked = self.post(path)
+                self.assertEqual(blocked.status_code, 409, blocked.text)
+                self.assertEqual(blocked.json()["codigo"], "nao_elegivel")
+        self.assertEqual(self.get("/api/simulacoes").json()["total"], 1)
+        result = saved.json()
+        self.assertEqual(self.get(f"/api/simulacoes/{result['id']}").json(), result)
 
     def test_eligibility_reads_saved_profile_without_changing_it_or_creating_history(self):
         path = "/api/oportunidades/milano/elegibilidade"
@@ -221,6 +232,8 @@ class ApiTests(unittest.TestCase):
         self.assertIsNone(self.client.get("/api/perfil", headers=other_headers).json()["historico_escolar"])
 
     def test_other_user_cannot_read_saved_simulation(self):
+        self.client.put("/api/perfil", headers=self.headers, json=complete_profile())
+        self.assertEqual(self.upload_transcript().status_code, 200)
         identifier = self.post("/api/oportunidades/milano/simulacoes").json()["id"]
         self.client.post("/api/auth/cadastro", json={
             "nome": "Outra", "email": "outra@example.com", "senha": "outra-senha",

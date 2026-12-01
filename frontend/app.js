@@ -497,27 +497,6 @@ function cartaoCriterio(criterio, avaliado = false) {
   return item;
 }
 
-function conectarSimulacao(botao) {
-  let processando = false;
-  botao.addEventListener('click', async evento => {
-    evento.preventDefault();
-    if (processando) return;
-    processando = true;
-    botao.setAttribute('aria-disabled', 'true');
-    botao.setAttribute('aria-busy', 'true');
-    $('#erro-simulacao').hidden = true;
-    try {
-      const resultado = await api(`/oportunidades/${encodeURIComponent(edital.id)}/simulacoes`, { method: 'POST' });
-      location.assign(urlResultado(resultado));
-    } catch (erro) { mostrarErro($('#erro-simulacao'), erro); }
-    finally {
-      processando = false;
-      botao.removeAttribute('aria-disabled');
-      botao.removeAttribute('aria-busy');
-    }
-  });
-}
-
 function criarElemento(tag, classe, texto) {
   const el = document.createElement(tag);
   if (classe) el.className = classe;
@@ -601,28 +580,59 @@ async function iniciarDetalhes() {
   renderObrigatorios();
   renderCriteriosAdicionaisInfo(edital.compatibilidade);
 
+  const caminho = `/oportunidades/${encodeURIComponent(edital.id)}`;
   const verificar = $('#btn-verificar-elegibilidade');
+  const simular = $('#btn-simular-compatibilidade');
+  const candidatar = $('#btn-candidatar');
+  const erroSimulacao = $('#erro-simulacao');
+  let simulando = false;
+
+  function limparElegibilidade() {
+    $('#bloco-resultado-elegibilidade').hidden = true;
+    candidatar.disabled = true;
+    simular.disabled = true;
+    renderObrigatorios();
+  }
+
   verificar.addEventListener('click', async () => {
-    if (verificar.disabled) return;
+    if (verificar.disabled || simulando) return;
     verificar.disabled = true;
     verificar.setAttribute('aria-busy', 'true');
-    $('#erro-simulacao').hidden = true;
-    $('#bloco-resultado-elegibilidade').hidden = true;
-    $('#btn-candidatar').disabled = true;
-    $('#btn-simular-compatibilidade').disabled = true;
+    erroSimulacao.hidden = true;
+    limparElegibilidade();
     try {
-      const resultado = await api(`/oportunidades/${encodeURIComponent(edital.id)}/elegibilidade`);
+      const resultado = await api(`${caminho}/elegibilidade`);
       renderObrigatorios(resultado.criterios, true);
       renderResultadoElegibilidade(resultado);
       $('#bloco-resultado-elegibilidade').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch (erro) { mostrarErro($('#erro-simulacao'), erro); }
+    } catch (erro) { mostrarErro(erroSimulacao, erro); }
     finally {
       verificar.disabled = false;
       verificar.removeAttribute('aria-busy');
     }
   });
-  conectarSimulacao($('#btn-simular-compatibilidade'));
-  $('#btn-candidatar').addEventListener('click', () => {
+  simular.addEventListener('click', async () => {
+    if (simular.disabled || simulando) return;
+    simulando = true;
+    simular.setAttribute('aria-disabled', 'true');
+    simular.setAttribute('aria-busy', 'true');
+    erroSimulacao.hidden = true;
+    try {
+      const resultado = await api(`${caminho}/simulacoes`, { method: 'POST' });
+      location.assign(urlResultado(resultado));
+    } catch (erro) {
+      if (erro instanceof ApiError && erro.status === 409) {
+        limparElegibilidade();
+        verificar.focus();
+      }
+      mostrarErro(erroSimulacao, erro);
+    } finally {
+      simulando = false;
+      simular.removeAttribute('aria-disabled');
+      simular.removeAttribute('aria-busy');
+    }
+  });
+  candidatar.addEventListener('click', () => {
     const aviso = $('#aviso-candidatura');
     aviso.textContent = `Candidatura para ${edital.universidade} iniciada. Neste protótipo o envio não é executado.`;
     aviso.hidden = false;
@@ -634,7 +644,7 @@ async function iniciarResultado() {
   const avaliacao = await api(`/simulacoes/${encodeURIComponent(params.get('simulacao'))}`);
   edital = avaliacao.oportunidade_snapshot;
   atualizarSlots($('main'), { ...valoresEdital(edital), estado: avaliacao.estado });
-  $('[data-detalhes]').href = url('detalhes');
+  for (const link of $$('[data-detalhes]')) link.href = url('detalhes');
 
   // --- 1. RESULTADO DA ELEGIBILIDADE ---
   const painelElegibilidade = $('#painel-elegibilidade');
@@ -848,8 +858,6 @@ async function iniciarResultado() {
     listaAtendidos.replaceChildren(...avaliacao.atendidos.map(c => cartaoCriterio(c, true)));
     listaPendencias.replaceChildren(...[...avaliacao.nao_atendidos, ...avaliacao.ausentes].map(c => cartaoCriterio(c, true)));
   }
-
-  conectarSimulacao($('#simular-novamente'));
 }
 
 function iniciarHistoricoEscolar(nome) {
@@ -945,13 +953,12 @@ function iniciarHistoricoEscolar(nome) {
 
 async function iniciarPerfil() {
   perfil = await api('/perfil');
-  // O ID basta para retornar ao edital; resultados anteriores continuam preservados.
   edital = params.get('edital') ? { id: params.get('edital') } : null;
   const retorno = params.get('voltar');
-  const simularAoSalvar = edital && retorno === 'resultado';
-  $('#cancelar-perfil').href = simularAoSalvar && params.get('simulacao')
+  const destinoAposSalvar = edital && ['resultado', 'detalhes'].includes(retorno) ? url('detalhes') : url('index');
+  $('#cancelar-perfil').href = edital && retorno === 'resultado' && params.get('simulacao')
     ? urlResultado({ oportunidade_id: edital.id, id: params.get('simulacao') })
-    : edital && ['resultado', 'detalhes'].includes(retorno) ? url('detalhes') : url('index');
+    : destinoAposSalvar;
   for (const campo of ['nome', 'curso', 'area', 'nivel']) $('#' + campo + '-perfil').value = perfil[campo] ?? '';
   $('#i3').value = perfil.i3 ?? '';
   $('#creditos').value = perfil.creditos ?? '';
@@ -1023,7 +1030,6 @@ async function iniciarPerfil() {
   disciplinasInformadas.addEventListener('change', atualizarConceitos);
   atualizarConceitos();
   const botao = $('#salvar-perfil');
-  botao.textContent = simularAoSalvar ? 'Salvar perfil e simular novamente' : 'Salvar perfil';
   let salvando = false;
   $('#form-perfil').addEventListener('submit', async evento => {
     evento.preventDefault();
@@ -1051,16 +1057,11 @@ async function iniciarPerfil() {
     };
     salvando = true;
     botao.disabled = true;
-    let salvo = false;
     try {
       perfil = await api('/perfil', { method: 'PUT', body: atualizado });
-      salvo = true;
-      if (simularAoSalvar) {
-        const resultado = await api(`/oportunidades/${encodeURIComponent(edital.id)}/simulacoes`, { method: 'POST' });
-        location.assign(urlResultado(resultado));
-      } else location.assign(edital && retorno === 'detalhes' ? url('detalhes') : url('index'));
+      location.assign(destinoAposSalvar);
     } catch (erro) {
-      mostrarErro($('#erro-perfil'), new Error((salvo ? 'Perfil salvo, mas não foi possível criar a simulação. ' : '') + erro.message));
+      mostrarErro($('#erro-perfil'), erro);
     } finally { salvando = false; botao.disabled = false; }
   });
 }

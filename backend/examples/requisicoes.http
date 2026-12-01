@@ -25,7 +25,7 @@ Authorization: Bearer {{token}}
 GET {{base}}/api/oportunidades?orientador=Fulano
 Authorization: Bearer {{token}}
 
-### 6. UC01 — primeira execução; perfil incompleto
+### 6. UC01 — simulação bloqueada para perfil incompleto (HTTP 409)
 POST {{base}}/api/oportunidades/milano/simulacoes
 Authorization: Bearer {{token}}
 
@@ -65,7 +65,7 @@ Authorization: Bearer {{token}}
 POST {{base}}/api/oportunidades/milano/simulacoes
 Authorization: Bearer {{token}}
 
-### 9. Histórico — mantém os dois resultados
+### 9. Histórico — contém a simulação concluída
 GET {{base}}/api/simulacoes
 Authorization: Bearer {{token}}
 

@@ -37,6 +37,10 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(caught.exception.status, status)
         return caught.exception
 
+    def complete_eligible_profile(self, **changes):
+        self.radar.update_profile(self.user_id, complete_profile(**changes))
+        self.radar.save_school_transcript(self.user_id, "historico.pdf", school_transcript_pdf())
+
     def test_registration_is_atomic_and_email_unique(self):
         self.assert_application_error(409, lambda: self.auth.register("Outro", self.user["email"], "outra-senha"))
         with self.db.connect() as conn:
@@ -95,13 +99,13 @@ class ServiceTests(unittest.TestCase):
         self.assert_application_error(404, lambda: self.radar.update_profile("inexistente", complete_profile()))
 
     def test_simulation_is_recorded_and_snapshots_are_immutable(self):
+        self.complete_eligible_profile()
         first = self.radar.simulate(self.user_id, "milano")
-        self.assertEqual(first["situacao"], "incompleta")
-        self.radar.update_profile(self.user_id, complete_profile())
-        self.radar.save_school_transcript(self.user_id, "historico.pdf", school_transcript_pdf())
+        self.assertEqual(first["indice"], 0)
+        self.radar.update_profile(self.user_id, complete_profile(experiencias=["Engenharia e Tecnologia"]))
         second = self.radar.simulate(self.user_id, "milano")
         self.assertEqual(second["situacao"], "compativel")
-        self.assertEqual(second["indice"], 0)
+        self.assertEqual(second["indice"], 50)
         self.assertNotEqual(first["id"], second["id"])
         self.assertEqual(self.radar.simulation(self.user_id, first["id"]), first)
         with self.db.connect() as conn:
@@ -112,14 +116,14 @@ class ServiceTests(unittest.TestCase):
 
     def test_users_do_not_share_profiles_or_history(self):
         other = self.auth.register("Outra", "outra@example.com", "outra-senha")
-        self.radar.update_profile(self.user_id, complete_profile())
+        self.complete_eligible_profile()
         simulation = self.radar.simulate(self.user_id, "milano")
         self.assertIsNone(self.radar.get_profile(other["id"])["i3"])
         self.assertEqual(self.radar.history(other["id"], {"limite": 20, "offset": 0})["total"], 0)
         self.assert_application_error(404, lambda: self.radar.simulation(other["id"], simulation["id"]))
 
     def test_restart_preserves_profiles_sessions_results_and_seed_deadline(self):
-        self.radar.update_profile(self.user_id, complete_profile())
+        self.complete_eligible_profile()
         token = self.auth.login(self.user["email"], "senha-segura")["access_token"]
         result = self.radar.simulate(self.user_id, "milano")
         with self.db.connect() as conn:
@@ -133,9 +137,8 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(RadarService(reopened).opportunity("milano")["data_limite"], today().isoformat())
 
     def test_upgrade_from_v1_preserves_data_and_initializes_only_missing_configuration(self):
-        profile = complete_profile(disciplinas=["Aprendizado de Máquina"],
-                                   conceitos={"Aprendizado de Máquina": "B"})
-        self.radar.update_profile(self.user_id, profile)
+        conceitos = {"Aprendizado de Máquina": "B"}
+        self.complete_eligible_profile(disciplinas=["Aprendizado de Máquina"], conceitos=conceitos)
         token = self.auth.login(self.user["email"], "senha-segura")["access_token"]
         saved = self.radar.simulate(self.user_id, "milano")
         with self.db.connect() as conn:
@@ -147,7 +150,7 @@ class ServiceTests(unittest.TestCase):
         seed_catalog(self.db)
         self.assertEqual(self.radar.simulation(self.user_id, saved["id"]), saved)
         self.assertEqual(self.auth.authenticate(token)["id"], self.user_id)
-        self.assertEqual(self.radar.get_profile(self.user_id)["conceitos"], profile["conceitos"])
+        self.assertEqual(self.radar.get_profile(self.user_id)["conceitos"], conceitos)
         edital = self.radar.opportunity("milano")
         self.assertEqual(edital["titulo"], "Título preservado")
         self.assertEqual(edital["data_limite"], today().isoformat())
@@ -239,8 +242,7 @@ class ServiceTests(unittest.TestCase):
             self.assertEqual(Repository(conn).user_by_email(self.user["email"])["nome"], "Aluno")
 
     def test_rnf01_simulation_under_three_seconds(self):
-        self.radar.update_profile(self.user_id, complete_profile())
-        self.radar.save_school_transcript(self.user_id, "historico.pdf", school_transcript_pdf())
+        self.complete_eligible_profile()
         start = perf_counter()
         result = self.radar.simulate(self.user_id, "milano")
         elapsed = perf_counter() - start

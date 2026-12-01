@@ -13,25 +13,26 @@ O índice mede aderência às regras cadastradas; não é probabilidade de aprov
 ### Regras e critérios de aceitação
 
 - SIM01 / CA01: requisito obrigatório conhecido e não atendido bloqueia a
-  candidatura. A resposta informa requisito, mínimo e valor encontrado.
+  candidatura e a simulação. A avaliação informa requisito, mínimo e valor encontrado.
 - SIM02 / CA02: critério adicional afeta a pontuação, mas não a elegibilidade.
 - SIM03 / CA03: informação obrigatória ausente gera `incompleta` quando nenhum
-  requisito obrigatório foi comprovadamente descumprido. O índice fica nulo,
-  a candidatura fica bloqueada e o estudante pode complementar o perfil.
+  requisito obrigatório foi comprovadamente descumprido. A candidatura e a
+  simulação ficam bloqueadas e o estudante pode complementar o perfil.
 - SIM04 / CA04: índice calculado apenas com critérios adicionais, usando média
   aritmética simples, ponderada ou geométrica conforme o edital. Experiência vale
   0/100; desempenho por disciplina usa A=100, B=80, C=60, D/FF=0. Conceito ausente
   vale 0. Sem adicionais, índice nulo. Na geométrica, qualquer zero resulta em zero.
-- SIM05: todos os requisitos obrigatórios atendidos geram `compativel`. Um
-  requisito obrigatório comprovadamente não atendido gera `incompativel`,
+- SIM05: todos os requisitos obrigatórios atendidos geram `elegivel`. Um
+  requisito obrigatório comprovadamente não atendido gera `nao_elegivel`,
   mesmo com informações ausentes. O relatório identifica separadamente as
-  reprovações e as ausências.
+  reprovações e as ausências. A API reavalia o perfil antes de simular.
 - SIM06: mínimos de I3, créditos e idioma são inclusivos. Níveis de idioma
   obedecem A1 < A2 < B1 < B2 < C1 < C2. Zero é valor informado.
 - SIM07: edital inexistente retorna 404; inativo ou vencido retorna 409;
   perfil inexistente retorna 404; entrada inválida retorna 422.
-- SIM08: cada execução registra resultado, critérios, perfil e edital usados,
-  com identificador e instante UTC. Editar perfil não altera resultados anteriores.
+- SIM08: cada simulação concluída registra resultado, critérios, perfil e edital
+  usados, com identificador e instante UTC. Uma tentativa bloqueada não gera
+  registro. Editar o perfil não altera resultados anteriores.
 - SIM09 / RNF01: verificar o fluxo em até 3 s no ambiente de teste; esse teste
   não representa garantia de desempenho em toda infraestrutura.
 - SIM10: créditos podem ser informados em percentual ou calculados a partir
@@ -55,8 +56,8 @@ O índice mede aderência às regras cadastradas; não é probabilidade de aprov
   sem autenticação do conteúdo de certificados ou cálculo por OCR.
 - D08: cada edital de demonstração exige referência de histórico escolar,
   com peso zero. Trata-se de dado fictício adicional para demonstrar CA03.
-- D09: o índice nulo em avaliação incompleta evita apresentar uma avaliação
-  parcial como definitiva. Critérios conhecidos continuam discriminados.
+- D09: o cálculo da compatibilidade começa após a confirmação da elegibilidade.
+  A avaliação de elegibilidade discrimina critérios conhecidos e pendências.
 - D10: utiliza-se I3 entre 0 e 10, conforme exemplos do texto e do frontend;
   o atributo `mediaAcademica [0..1]` do diagrama de classes precisa ser alinhado
   a essa escala em uma revisão do planejamento.

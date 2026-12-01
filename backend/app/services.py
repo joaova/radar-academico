@@ -154,7 +154,14 @@ class RadarService:
             if found is None:
                 raise ApplicationError(404, "perfil_inexistente", "Perfil não encontrado.")
             profile = found["dados"]
-            result = simulate(profile, opportunity)
+            assessment = eligibility(profile, opportunity)
+            if assessment["situacao"] == "nao_elegivel":
+                raise ApplicationError(409, "nao_elegivel",
+                                       "Você não está elegível para este edital. Verifique a elegibilidade para consultar os motivos.")
+            if assessment["situacao"] == "incompleta":
+                raise ApplicationError(409, "avaliacao_incompleta",
+                                       "Complete as informações obrigatórias do perfil e verifique a elegibilidade antes de simular.")
+            result = simulate(profile, opportunity, assessment=assessment)
             identifier = str(uuid4())
             repository.save_simulation(identifier, user_id, opportunity_id, utc_now().isoformat(),
                                        result, profile, opportunity)

@@ -152,7 +152,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return radar.opportunity(identifier)
 
     @application.post("/api/oportunidades/{identifier}/simulacoes", status_code=201,
-                      response_model=Simulation, tags=["UC01 — Simulador"])
+                      response_model=Simulation, tags=["UC01 — Simulador"],
+                      responses={409: {"description": "Edital indisponível ou elegibilidade não atendida."}})
     def simulate(identifier: str, user: CurrentUser):
         return radar.simulate(user["id"], identifier)
 

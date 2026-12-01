@@ -51,9 +51,10 @@ Também é possível demonstrar a API pelo `/docs`.
 6. Verifique a elegibilidade novamente e execute `POST /api/oportunidades/milano/simulacoes`:
    resultado `compativel`, índice **97%** e candidatura habilitada. O cálculo usa
    experiência na área (100, peso 3), disciplina cursada (100, peso 2) e conceito B (80, peso 1).
-7. Troque I3 por `6.5` para obter `incompativel`, com justificativa. Deixe o I3
-   em branco para obter `incompleta`, com índice nulo e orientação para completar
-   o perfil. I3 exatamente 7 e créditos exatamente 40 atendem aos mínimos.
+7. Troque I3 por `6.5` para obter `nao_elegivel` na avaliação. Deixe o I3
+   em branco para obter `incompleta`, com orientação para completar o perfil.
+   Nos dois casos, tentar simular retorna HTTP 409 sem criar resultado.
+   I3 exatamente 7 e créditos exatamente 40 atendem aos mínimos.
 8. Consulte `GET /api/simulacoes`: resultados anteriores preservam os dados
    usados no cálculo. Finalize com `POST /api/auth/logout`.
 
@@ -74,7 +75,7 @@ Requisições prontas: [examples/requisicoes.http](examples/requisicoes.http).
 | GET | /api/oportunidades | Catálogo com filtros e paginação |
 | GET | /api/oportunidades/{id} | Detalhes e requisitos |
 | GET | /api/oportunidades/{id}/elegibilidade | Consulta requisitos obrigatórios, sem salvar simulação |
-| POST | /api/oportunidades/{id}/simulacoes | Calcula e registra resultado |
+| POST | /api/oportunidades/{id}/simulacoes | Reavalia o perfil atual e calcula e registra o resultado se o aluno for elegível |
 | GET | /api/simulacoes | Histórico do próprio usuário |
 | GET | /api/simulacoes/{id} | Resultado e snapshots preservados |
 
@@ -128,9 +129,9 @@ pontuação zero resulta em índice zero. O resultado inclui `formula` e `calcul
 Um requisito obrigatório não atendido tem prioridade sobre informações pendentes.
 A avaliação retorna `nao_elegivel` e apresenta os dois tipos de motivo.
 Uma ausência sem reprovação gera `incompleta`. Se todos os critérios forem atendidos,
-o resultado é `elegivel`. Nos resultados de simulação, os estados equivalentes a
-`nao_elegivel` e `elegivel` são `incompativel` e `compativel`. A pontuação geral
-fica nula enquanto faltarem dados obrigatórios.
+o resultado é `elegivel`. A simulação usa a avaliação do perfil atual. A API
+retorna HTTP 409 com `nao_elegivel` ou `avaliacao_incompleta` quando a simulação
+é bloqueada, sem calcular a pontuação ou gravar uma entrada no histórico.
 Editais antigos sem configuração usam os adicionais de `requisitos` e média ponderada.
 Simulações antigas mantêm seus valores e snapshots originais, sem recálculo.
 O índice mede aderência; não estima probabilidade de aprovação. A API retorna

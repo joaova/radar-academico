@@ -141,9 +141,10 @@ def additional_criteria(opportunity: dict) -> tuple[str, list[dict]]:
     return config["formula"], criteria
 
 
-def simulate(profile: dict, opportunity: dict) -> dict:
+def simulate(profile: dict, opportunity: dict, *, assessment: dict | None = None) -> dict:
     formula, additional = additional_criteria(opportunity)
-    assessment = eligibility(profile, opportunity)
+    if assessment is None:
+        assessment = eligibility(profile, opportunity)
     required = [{**criterion, "peso": 0, "pontos_obtidos": 0.0} for criterion in assessment["criterios"]]
     scored = [evaluate_criterion(profile, opportunity, criterion) for criterion in additional]
     criteria = required + scored
