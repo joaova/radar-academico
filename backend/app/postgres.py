@@ -8,7 +8,7 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
-from .database import SCHEMA, migrate_scholarship_types
+from .database import REGION_BACKFILL, REGION_COLUMN, SCHEMA, migrate_scholarship_types
 
 # Mantém JSON como texto para compartilhar o repositório; PostgreSQL valida o conteúdo.
 POSTGRES_SCHEMA = re.sub(r"json_valid\((\w+)\)", r"(\1::jsonb IS NOT NULL)", SCHEMA).replace(
@@ -59,10 +59,12 @@ class PostgresDatabase:
                 LANGUAGE sql IMMUTABLE STRICT AS $$ SELECT strpos(value, part) $$;
             """)
             connection.execute(POSTGRES_SCHEMA)
-            connection.execute("""
+            connection.execute(f"""
                 ALTER TABLE oportunidades
                     ADD COLUMN IF NOT EXISTS compatibilidade TEXT
                         CHECK(compatibilidade IS NULL OR compatibilidade::jsonb IS NOT NULL),
+                    ADD COLUMN IF NOT EXISTS {REGION_COLUMN},
                     ALTER COLUMN proficiencia DROP NOT NULL;
             """)
+            connection.execute(REGION_BACKFILL)
             migrate_scholarship_types(adapter)

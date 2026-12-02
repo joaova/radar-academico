@@ -67,15 +67,17 @@ test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulaç
     salvarToken(sessao.access_token);
     assert.equal((await api('/auth/me')).id, conta.id);
     const opcoes = await api('/oportunidades/filtros');
-    assert.ok(opcoes.pais.includes('Itália'));
+    assert.ok(opcoes.regiao.includes('América do Norte'));
+    assert.equal(opcoes.pais, undefined);
     assert.deepEqual(opcoes.bolsa, ['Sem bolsa', 'Bolsa parcial', 'Bolsa integral']);
-    const filtros = new URLSearchParams({ pais: 'Itália', idioma: 'Inglês', nivel: 'graduação', bolsa: 'Sem bolsa', min: 6, max: 6 });
+    const filtros = new URLSearchParams({ busca: 'Itália', regiao: 'Europa', proficiencia: 'B2', idioma: 'Inglês',
+      nivel: 'graduação', bolsa: 'Sem bolsa', min: 6, max: 6 });
     const catalogo = await api(`/oportunidades?${filtros}`);
     assert.equal(catalogo.total, 1);
     assert.equal(catalogo.itens[0].id, 'milano');
     assert.equal(catalogo.itens[0].beneficio, 'Sem bolsa');
     assert.equal((await api('/oportunidades/milano')).universidade, 'Politecnico di Milano');
-    assert.equal((await api('/oportunidades?pais=Jap%C3%A3o')).total, 0);
+    assert.equal((await api('/oportunidades?busca=Jap%C3%A3o')).total, 0);
     assert.equal((await api('/oportunidades/milano/elegibilidade')).situacao, 'incompleta');
     assert.equal((await api('/avaliacoes-elegibilidade')).total, 0);
     const incompleta = await api('/oportunidades/milano/elegibilidade', { method: 'POST' });

@@ -85,12 +85,12 @@
             <div class="radar-busca-topo">
               <div class="radar-busca-cabecalho">
                 <label for="busca" class="radar-busca-titulo">Busca direta</label>
-                <p class="radar-busca-ajuda" id="busca-ajuda">Pesquise por universidade de destino, título do edital ou cidade.</p>
+                <p class="radar-busca-ajuda" id="busca-ajuda">Pesquise por universidade de destino, título do edital, cidade ou país.</p>
               </div>
               <div class="radar-busca-direta-caixa">
                 <span class="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">search</span>
-                <input class="radar-busca-input" placeholder="Extensão Universitária" type="text"
-                  id="busca" aria-describedby="busca-ajuda" maxlength="100">
+                <input class="radar-busca-input" placeholder="Extensão Universitária Portugal" type="text"
+                  id="busca" aria-describedby="busca-ajuda" maxlength="200">
               </div>
             </div>
 
@@ -113,71 +113,16 @@
 
             <!-- 2. Filtros estruturados agrupados por finalidade -->
             <div class="radar-filtros-container" id="bloco-filtros-estruturados">
-              <!-- Linha 1: Destino (Região ou País) e Modalidade de bolsa -->
+              <!-- Linha 1: Região de destino e modalidade de bolsa -->
               <div class="radar-filtros-grid-2">
-                <div class="radar-filtro-campo radar-destino-wrapper" data-campo-filtro="pais" id="dropdown-destino">
-                  <span class="radar-filtro-label" id="label-destino">País ou região de destino</span>
-                  <input type="hidden" id="pais" value="">
-                  <button type="button" class="radar-destino-trigger" id="btn-destino" aria-haspopup="listbox"
-                    aria-expanded="false" aria-labelledby="label-destino rotulo-destino">
-                    <span class="material-symbols-outlined text-primary text-[20px]" aria-hidden="true"
-                      id="icone-destino">public</span>
-                    <span class="radar-destino-valor" id="rotulo-destino">Todos os destinos</span>
-                    <span class="radar-destino-tag-regiao" id="badge-tipo-destino" hidden>Região</span>
-                    <span class="material-symbols-outlined radar-destino-seta text-[18px]"
-                      aria-hidden="true">expand_more</span>
-                  </button>
-
-                  <div class="radar-destino-menu" id="menu-destino" role="listbox" aria-labelledby="label-destino"
-                    hidden>
-                    <button type="button" class="radar-destino-opcao radar-destino-opcao--todos is-ativa" role="option"
-                      aria-selected="true" data-destino-tipo="todos" data-destino-valor="">
-                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">public</span>
-                      <span>Todos os destinos</span>
-                    </button>
-
-                    <div class="radar-destino-secao-titulo" role="presentation">Regiões e Continentes</div>
-                    <div class="radar-destino-lista" id="lista-regioes-opcoes">
-                      <button type="button" class="radar-destino-opcao radar-destino-opcao--regiao" role="option"
-                        aria-selected="false" data-destino-tipo="regiao" data-destino-valor="Europa">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
-                        <span class="radar-destino-opcao-texto">Europa</span>
-                        <span class="radar-destino-tag-regiao">Região</span>
-                      </button>
-                      <button type="button" class="radar-destino-opcao radar-destino-opcao--regiao" role="option"
-                        aria-selected="false" data-destino-tipo="regiao" data-destino-valor="América do Sul">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
-                        <span class="radar-destino-opcao-texto">América do Sul</span>
-                        <span class="radar-destino-tag-regiao">Região</span>
-                      </button>
-                      <button type="button" class="radar-destino-opcao radar-destino-opcao--regiao" role="option"
-                        aria-selected="false" data-destino-tipo="regiao" data-destino-valor="América do Norte">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
-                        <span class="radar-destino-opcao-texto">América do Norte</span>
-                        <span class="radar-destino-tag-regiao">Região</span>
-                      </button>
-                      <button type="button" class="radar-destino-opcao radar-destino-opcao--regiao" role="option"
-                        aria-selected="false" data-destino-tipo="regiao" data-destino-valor="Ásia">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
-                        <span class="radar-destino-opcao-texto">Ásia</span>
-                        <span class="radar-destino-tag-regiao">Região</span>
-                      </button>
-                      <button type="button" class="radar-destino-opcao radar-destino-opcao--regiao" role="option"
-                        aria-selected="false" data-destino-tipo="regiao" data-destino-valor="África">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
-                        <span class="radar-destino-opcao-texto">África</span>
-                        <span class="radar-destino-tag-regiao">Região</span>
-                      </button>
-                      <button type="button" class="radar-destino-opcao radar-destino-opcao--regiao" role="option"
-                        aria-selected="false" data-destino-tipo="regiao" data-destino-valor="Oceania">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
-                        <span class="radar-destino-opcao-texto">Oceania</span>
-                        <span class="radar-destino-tag-regiao">Região</span>
-                      </button>
-                    </div>
-
-                    <div class="radar-destino-secao-titulo radar-destino-secao-divisor" role="presentation">Países</div>
-                    <div class="radar-destino-lista" id="lista-paises-opcoes"></div>
+                <div class="radar-filtro-campo" data-campo-filtro="regiao">
+                  <label for="regiao" class="radar-filtro-label">Região de destino</label>
+                  <div class="radar-filtro-controle">
+                    <span class="material-symbols-outlined text-primary text-[20px]"
+                      aria-hidden="true">public</span>
+                    <select class="radar-filtro-select" id="regiao">
+                      <option value="">Todas as regiões</option>
+                    </select>
                   </div>
                 </div>
 
@@ -233,11 +178,11 @@
                   </div>
 
                   <div class="radar-filtro-campo" data-campo-filtro="proficiencia">
-                    <label for="proficiencia-filtro" class="radar-filtro-label">Nível de proficiência</label>
+                    <label for="proficiencia" class="radar-filtro-label">Nível de proficiência</label>
                     <div class="radar-filtro-controle">
                       <span class="material-symbols-outlined text-primary text-[20px]"
                         aria-hidden="true">workspace_premium</span>
-                      <select class="radar-filtro-select" id="proficiencia-filtro">
+                      <select class="radar-filtro-select" id="proficiencia">
                         <option value="">Todos os níveis</option>
                         <option value="A1">A1 — Iniciante</option>
                         <option value="A2">A2 — Básico</option>

@@ -86,17 +86,18 @@ pelo cliente. Consultar simulação de outro usuário retorna 404.
 
 ## Filtros e regras
 
-Filtros: `area`, `min`, `max`, `idioma`, `pais`, `bolsa`, `nivel`.
-Complemento `busca`: universidade, título e cidade, com todos os termos.
+Filtros: `area`, `min`, `max`, `idioma`, `regiao`, `proficiencia`, `bolsa`, `nivel`.
+Complemento `busca`: universidade, título do edital, cidade e país, com todos os termos.
 Textos ignoram caixa/acentos, exceto `nivel`, que usa os valores canônicos
 `graduação` e `pós-graduação`. Todos os filtros se combinam com AND.
 Filtros vazios são ignorados; duração é em meses inteiros positivos e inclusiva.
+O filtro de proficiência compara o nível registrado no edital. Por exemplo, `B2` corresponde apenas a editais com `B2`.
 Paginação: `limite` 1–100 (padrão 20), `offset` >=0 (padrão 0).
 `total` precede a paginação; ordenação estável por ID.
 
 Parâmetro desconhecido, como `orientador`, gera 422 com orientação. Combinação
 válida sem correspondência retorna 200, lista vazia e mensagem. Valores de
-país/área/bolsa não cadastrados também resultam em lista vazia.
+região/área/bolsa sem editais correspondentes também resultam em lista vazia.
 
 O perfil contém curso, área, nível, I3 (0–10), proficiências A1–C2, experiências,
 horas de extensão, disciplinas, conceitos por disciplina e referências documentais. Créditos podem ser percentual (0–100)

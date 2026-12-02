@@ -79,7 +79,7 @@ class ApiTests(unittest.TestCase):
 
     def test_combined_filters_and_details(self):
         response = self.get("/api/oportunidades", params={
-            "pais": "italia", "area": "Engenharia e Tecnologia", "idioma": "Inglês",
+            "busca": "italia", "regiao": "europa", "area": "Engenharia e Tecnologia", "idioma": "Inglês",
             "nivel": "graduação", "bolsa": "sem bolsa", "min": 6, "max": 6,
         })
         self.assertEqual(response.status_code, 200, response.text)
@@ -91,6 +91,36 @@ class ApiTests(unittest.TestCase):
         options = self.get("/api/oportunidades/filtros")
         self.assertEqual(options.status_code, 200)
         self.assertEqual(options.json()["bolsa"], ["Sem bolsa", "Bolsa parcial", "Bolsa integral"])
+        self.assertEqual(options.json()["regiao"], ["Europa", "América do Sul", "América do Norte", "Ásia", "África", "Oceania"])
+        self.assertNotIn("pais", options.json())
+
+    def test_region_migration_preserves_and_classifies_existing_opportunities(self):
+        database = self.client.app.state.database
+        with database.connect() as connection:
+            connection.execute("ALTER TABLE oportunidades DROP COLUMN regiao")
+        database.initialize()
+        database.initialize()
+
+        result = self.get("/api/oportunidades", params={"regiao": "america do norte"}).json()
+        self.assertEqual([item["id"] for item in result["itens"]], ["demo-compatibilidade"])
+        detail = self.get("/api/oportunidades/milano").json()
+        self.assertEqual((detail["pais"], detail["regiao"]), ("Itália", "Europa"))
+        self.assertEqual(self.get("/api/oportunidades").json()["total"], 8)
+
+    def test_catalog_filters_exact_proficiency_and_region(self):
+        cases = (
+            ({"proficiencia": "b2"}, {"milano", "paris", "estocolmo", "coimbra"}),
+            ({"regiao": "Europa", "proficiencia": "B1"}, {"salamanca"}),
+            ({"regiao": "América do Norte", "proficiencia": "B1"}, {"demo-compatibilidade"}),
+            ({"regiao": "Europa", "proficiencia": "B2", "idioma": "Inglês", "busca": "Itália"}, {"milano"}),
+            ({"regiao": "Europa", "proficiencia": "B2", "busca": "Canadá"}, set()),
+            ({"regiao": "Oceania"}, set()),
+        )
+        for params, expected in cases:
+            with self.subTest(params=params):
+                response = self.get("/api/oportunidades", params=params)
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual({item["id"] for item in response.json()["itens"]}, expected)
 
     def test_migrate_monthly_aid_in_existing_catalog(self):
         database = self.client.app.state.database
@@ -113,14 +143,15 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.get("/api/oportunidades/milano").json()["beneficio"], "Sem bolsa")
 
     def test_unknown_filter_is_not_silently_ignored(self):
-        response = self.get("/api/oportunidades", params={"orientador": "Fulano"})
-        self.assertEqual(response.status_code, 422)
-        self.assertIn("Critério de busca não disponível", response.json()["mensagem"])
+        for params in ({"orientador": "Fulano"}, {"pais": "Portugal"}):
+            response = self.get("/api/oportunidades", params=params)
+            self.assertEqual(response.status_code, 422)
+            self.assertIn("Critério de busca não disponível", response.json()["mensagem"])
 
     def test_empty_results_and_reset(self):
         cases = (
-            ({"busca": "França"}, "Tente outro termo de busca"),
-            ({"pais": "Japão", "idioma": "Espanhol"}, "Altere ou remova algum filtro"),
+            ({"busca": "Japão"}, "Tente outro termo de busca"),
+            ({"regiao": "Ásia", "idioma": "Espanhol"}, "Altere ou remova algum filtro"),
             ({"min": 24}, "Altere ou remova algum filtro"),
             ({"busca": "Extensão Universitária", "bolsa": "Bolsa integral"},
              "Altere o termo pesquisado ou ajuste os filtros selecionados"),
@@ -133,7 +164,7 @@ class ApiTests(unittest.TestCase):
                 self.assertEqual(result["total"], 0)
                 self.assertEqual(result["itens"], [])
                 self.assertIn(guidance, result["mensagem"])
-                self.assertIn("a universidade de destino, o título do edital e a cidade", result["mensagem"])
+                self.assertIn("a universidade de destino, o título do edital, a cidade e o país", result["mensagem"])
                 if not params.get("busca"):
                     self.assertNotIn("Altere o termo pesquisado", result["mensagem"])
 
@@ -141,14 +172,14 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(result["total"], 8)
         self.assertIsNone(result["mensagem"])
 
-    def test_search_matches_university_title_and_city_with_structured_filters(self):
+    def test_search_matches_university_title_city_and_country_with_structured_filters(self):
         cases = (
             ({"busca": "Politecnico di Milano"}, "milano"),
             ({"busca": "extensao universitaria"}, "demo-extensao"),
             ({"busca": "Porto"}, "demo-extensao"),
-            ({"busca": "extensao universitaria", "pais": "Portugal", "bolsa": "Bolsa parcial", "min": 12},
+            ({"busca": "extensao universitaria portugal", "regiao": "Europa", "bolsa": "Bolsa parcial", "min": 12},
              "demo-extensao"),
-            ({"pais": "França"}, "paris"),
+            ({"busca": "França"}, "paris"),
         )
         for params, expected in cases:
             with self.subTest(params=params):

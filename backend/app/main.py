@@ -25,9 +25,9 @@ from .seed import seed_catalog
 from .services import AuthService, MAX_TRANSCRIPT_BYTES, RadarService
 
 bearer = HTTPBearer(auto_error=False)
-FILTER_HELP = ("Utilize os filtros de país (pais), área do conhecimento (area), idioma, "
+FILTER_HELP = ("Utilize os filtros de região (regiao), área do conhecimento (area), idioma, proficiência (proficiencia), "
                "duração (min/max), bolsa ou nível acadêmico (nivel). "
-               "Também são aceitos busca, limite e offset.")
+               "Para pesquisar por país, use busca. Também são aceitos limite e offset.")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

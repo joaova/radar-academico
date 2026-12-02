@@ -2,9 +2,9 @@
 
 import json
 
-from .domain import SCHOLARSHIP_TYPES, normalize, today
+from .domain import SCHOLARSHIP_TYPES, Region, normalize, today
 
-CATALOG_EXACT_FILTERS = ("nivel", "area", "idioma", "pais", "bolsa")
+CATALOG_EXACT_FILTERS = ("nivel", "area", "idioma", "regiao", "proficiencia", "bolsa")
 CATALOG_DURATION_FILTERS = (("min", ">="), ("max", "<="))
 
 
@@ -107,7 +107,7 @@ class Repository:
                 values.append(filters[field])
         for term in normalize(filters.get("busca", "")).split():
             # instr trata %, _ e aspas literalmente, sem alterar a consulta.
-            clauses.append("instr(normalizar(universidade || ' ' || titulo || ' ' || cidade), ?) > 0")
+            clauses.append("instr(normalizar(universidade || ' ' || titulo || ' ' || cidade || ' ' || pais), ?) > 0")
             values.append(term)
         where = " AND ".join(clauses)
         total = self.connection.execute(
@@ -121,17 +121,17 @@ class Repository:
 
     def filter_options(self):
         rows = self.connection.execute(
-            "SELECT area,idioma,pais,nivel,meses FROM oportunidades "
+            "SELECT area,idioma,nivel,meses FROM oportunidades "
             "WHERE ativa = 1 AND data_limite >= ?", (today().isoformat(),),
         ).fetchall()
         options = {field: sorted({r[field] for r in rows}, key=normalize)
-                   for field in ("area", "idioma", "pais", "nivel")}
+                   for field in ("area", "idioma", "nivel")}
         months = [r["meses"] for r in rows]
-        return {**options, "bolsa": list(SCHOLARSHIP_TYPES),
+        return {**options, "regiao": list(Region), "bolsa": list(SCHOLARSHIP_TYPES),
                 "duracao": {"min": min(months) if months else None, "max": max(months) if months else None}}
 
     def add_opportunity(self, opportunity):
-        columns = ("id", "universidade", "titulo", "cidade", "pais", "area", "meses", "nivel",
+        columns = ("id", "universidade", "titulo", "cidade", "pais", "regiao", "area", "meses", "nivel",
                    "idioma", "proficiencia", "bolsa", "beneficio", "vagas", "ativa", "data_limite")
         self.connection.execute(
             f"INSERT INTO oportunidades({','.join(columns)},requisitos,compatibilidade) "

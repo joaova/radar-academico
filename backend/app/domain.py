@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 from decimal import Decimal
+from enum import StrEnum
 from fractions import Fraction
 from math import exp, fsum, log
 import unicodedata
@@ -19,6 +20,27 @@ AREAS = (
     "Negócios, Gestão e Finanças", "Ciências Sociais e Relações Internacionais",
     "Saúde e Bioeconomia",
 )
+
+
+class Region(StrEnum):
+    EUROPE = "Europa"
+    SOUTH_AMERICA = "América do Sul"
+    NORTH_AMERICA = "América do Norte"
+    ASIA = "Ásia"
+    AFRICA = "África"
+    OCEANIA = "Oceania"
+
+
+# Países dos editais que já existiam antes da inclusão da coluna de região.
+LEGACY_REGIONS_BY_COUNTRY = {
+    "alemanha": Region.EUROPE,
+    "canada": Region.NORTH_AMERICA,
+    "espanha": Region.EUROPE,
+    "franca": Region.EUROPE,
+    "italia": Region.EUROPE,
+    "portugal": Region.EUROPE,
+    "suecia": Region.EUROPE,
+}
 
 
 def normalize(value: str) -> str:

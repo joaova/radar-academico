@@ -6,7 +6,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from .domain import LANGUAGE_LEVELS, ACADEMIC_LEVELS, LANGUAGES, normalize
+from .domain import LANGUAGE_LEVELS, ACADEMIC_LEVELS, LANGUAGES, Region, normalize
 
 Level = Literal["graduação", "pós-graduação"]
 LanguageLevel = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
@@ -127,7 +127,8 @@ class Filters(Model):
     nivel: Literal["", "graduação", "pós-graduação"] = ""
     area: str = Field(default="", max_length=200)
     idioma: str = Field(default="", max_length=100)
-    pais: str = Field(default="", max_length=100)
+    regiao: str = Field(default="", max_length=100)
+    proficiencia: str = Field(default="", max_length=2)
     bolsa: str = Field(default="", max_length=100)
     min: int | None = Field(default=None, ge=1, le=SQLITE_MAX_INTEGER)
     max: int | None = Field(default=None, ge=1, le=SQLITE_MAX_INTEGER)
@@ -229,6 +230,7 @@ class Opportunity(Model):
     titulo: Text
     cidade: Text
     pais: Text
+    regiao: Region | None = None
     area: Text
     meses: int = Field(gt=0)
     nivel: Level
@@ -254,7 +256,7 @@ class Catalog(Model):
 class FilterOptions(Model):
     area: list[str]
     idioma: list[str]
-    pais: list[str]
+    regiao: list[Region]
     bolsa: list[str]
     nivel: list[str]
     duracao: dict[str, int | None]

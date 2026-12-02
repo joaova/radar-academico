@@ -8,7 +8,7 @@ const $ = seletor => document.querySelector(seletor);
 const $$ = (seletor, raiz = document) => [...raiz.querySelectorAll(seletor)];
 const params = new URLSearchParams(location.search);
 const pagina = document.body.dataset.page;
-const chavesFiltros = ['busca', 'nivel', 'area', 'idioma', 'pais', 'bolsa', 'min', 'max'];
+const chavesFiltros = ['busca', 'nivel', 'area', 'idioma', 'regiao', 'proficiencia', 'bolsa', 'min', 'max'];
 const rotulosElegibilidade = {
   elegivel: 'Elegível', nao_elegivel: 'Não elegível', incompleta: 'Avaliação incompleta',
 };
@@ -23,11 +23,23 @@ function mostrarErro(elemento, erro) {
   elemento.hidden = false;
 }
 
+function consultaCatalogo(origem) {
+  const filtros = new URLSearchParams(origem ?? '');
+  const pais = filtros.get('pais')?.trim();
+  if (pais) {
+    const busca = [filtros.get('busca')?.trim(), pais].filter(Boolean).join(' ');
+    filtros.set('busca', busca.slice(0, 200));
+    filtros.delete('pais');
+    filtros.delete('offset');
+  }
+  return filtros;
+}
+
 function url(destino, id = edital?.id) {
   const consulta = new URLSearchParams();
   if (id && destino !== 'index') consulta.set('edital', id);
   const origem = pagina === 'index' ? location.search.slice(1) : params.get('catalogo');
-  const filtros = new URLSearchParams(origem ?? '');
+  const filtros = consultaCatalogo(origem);
   const catalogo = new URLSearchParams();
   for (const campo of [...chavesFiltros, 'offset']) {
     if (filtros.has(campo)) catalogo.set(campo, filtros.get(campo));
@@ -117,22 +129,15 @@ async function iniciarCatalogo() {
   const modelo = $('#modelo-edital').content.firstElementChild.cloneNode(true);
   grade.replaceChildren();
   const entrada = Object.fromEntries(chavesFiltros.map(campo => [campo, $('#' + campo)]));
-  const proficienciaFiltro = $('#proficiencia-filtro');
-  const dropdownDestino = $('#dropdown-destino');
-  const btnDestino = $('#btn-destino');
-  const menuDestino = $('#menu-destino');
-  const rotuloDestino = $('#rotulo-destino');
-  const badgeTipoDestino = $('#badge-tipo-destino');
-  const iconeDestino = $('#icone-destino');
-  const listaPaisesOpcoes = $('#lista-paises-opcoes');
   const blocoFiltrosEstruturados = $('#bloco-filtros-estruturados');
   const btnAlternarFiltros = $('#btn-alternar-filtros');
   const textoAlternarFiltros = $('#texto-alternar-filtros');
   const iconeAlternarFiltros = $('#icone-alternar-filtros');
   const resumoFiltrosAtivos = $('#resumo-filtros-ativos');
   const limparVazio = $('#limpar-vazio');
-  let regiaoSelecionada = '';
-  let offset = /^\d+$/.test(params.get('offset') || '') && Number.isSafeInteger(Number(params.get('offset'))) ? Number(params.get('offset')) : 0;
+  const filtrosIniciais = consultaCatalogo(params);
+  const offsetInicial = filtrosIniciais.get('offset') || '';
+  let offset = /^\d+$/.test(offsetInicial) && Number.isSafeInteger(Number(offsetInicial)) ? Number(offsetInicial) : 0;
   let total = 0;
   const limite = 20;
   let controller;
@@ -142,85 +147,23 @@ async function iniciarCatalogo() {
   for (const campo of ['area', 'idioma']) {
     opcoes(entrada[campo], opcoesApi[campo]);
     // Um filtro da URL pode já não existir nas opções atuais. Mantém a busca explícita.
-    const valor = params.get(campo);
+    const valor = filtrosIniciais.get(campo);
     if (valor && !opcoesApi[campo].includes(valor)) opcoes(entrada[campo], [valor]);
   }
   opcoes(entrada.bolsa, opcoesApi.bolsa);
-  const bolsaUrl = params.get('bolsa')?.trim();
+  opcoes(entrada.regiao, opcoesApi.regiao);
+  const bolsaUrl = filtrosIniciais.get('bolsa')?.trim();
   if (bolsaUrl?.localeCompare('Auxílio mensal', 'pt-BR', { sensitivity: 'base' }) === 0) {
-    params.set('bolsa', 'Sem bolsa');
-  }
-
-  // Popula países no dropdown customizado de destino
-  const paisesDisponiveis = [...opcoesApi.pais];
-  const paisUrl = (params.get('pais') || '').slice(0, 200);
-  if (paisUrl && !paisesDisponiveis.includes(paisUrl)) paisesDisponiveis.push(paisUrl);
-  for (const nomePais of paisesDisponiveis) {
-    const btnOpcao = document.createElement('button');
-    btnOpcao.type = 'button';
-    btnOpcao.className = 'radar-destino-opcao radar-destino-opcao--pais';
-    btnOpcao.setAttribute('role', 'option');
-    btnOpcao.setAttribute('aria-selected', 'false');
-    btnOpcao.dataset.destinoTipo = 'pais';
-    btnOpcao.dataset.destinoValor = nomePais;
-    const icone = document.createElement('span');
-    icone.className = 'material-symbols-outlined text-[18px]';
-    icone.setAttribute('aria-hidden', 'true');
-    icone.textContent = 'location_on';
-    const texto = document.createElement('span');
-    texto.className = 'radar-destino-opcao-texto';
-    texto.textContent = nomePais;
-    btnOpcao.append(icone, texto);
-    listaPaisesOpcoes.append(btnOpcao);
+    filtrosIniciais.set('bolsa', 'Sem bolsa');
   }
 
   for (const [campo, input] of Object.entries(entrada)) {
-    if (campo === 'nivel') {
-      input.value = ['graduação', 'pós-graduação'].includes(params.get('nivel')) ? params.get('nivel') : '';
-    } else {
-      input.value = (params.get(campo) || '').slice(0, 200);
-    }
-  }
-
-  function sincronizarVisualDestino() {
-    const valorPais = entrada.pais.value.trim();
-    const valorAtivo = regiaoSelecionada || valorPais;
-    const tipoAtivo = regiaoSelecionada ? 'regiao' : valorPais ? 'pais' : 'todos';
-    rotuloDestino.textContent = valorAtivo || 'Todos os destinos';
-    badgeTipoDestino.hidden = tipoAtivo !== 'regiao';
-    iconeDestino.textContent = tipoAtivo === 'regiao' ? 'travel_explore' : tipoAtivo === 'pais' ? 'location_on' : 'public';
-    for (const opcao of $$('[data-destino-tipo]', menuDestino)) {
-      const selecionada = opcao.dataset.destinoTipo === tipoAtivo && opcao.dataset.destinoValor === valorAtivo;
-      opcao.classList.toggle('is-ativa', selecionada);
-      opcao.setAttribute('aria-selected', String(selecionada));
-    }
-  }
-
-  function fecharMenuDestino(devolverFoco = false) {
-    if (menuDestino.hidden) return;
-    menuDestino.hidden = true;
-    btnDestino.setAttribute('aria-expanded', 'false');
-    if (devolverFoco) btnDestino.focus();
-  }
-
-  sincronizarVisualDestino();
-
-  function contarFiltrosEstruturadosAtivos() {
-    let contagem = 0;
-    if (entrada.pais.value.trim() || regiaoSelecionada) contagem++;
-    if (entrada.bolsa.value.trim()) contagem++;
-    if (entrada.area.value.trim()) contagem++;
-    if (entrada.nivel.value.trim()) contagem++;
-    if (entrada.idioma.value.trim()) contagem++;
-    if (proficienciaFiltro?.value) contagem++;
-    if (entrada.min.value.trim()) contagem++;
-    if (entrada.max.value.trim()) contagem++;
-    return contagem;
+    input.value = (filtrosIniciais.get(campo) || '').slice(0, 200);
   }
 
   function atualizarEstadoPainelFiltros() {
     const recolhido = blocoFiltrosEstruturados.hidden;
-    const ativos = contarFiltrosEstruturadosAtivos();
+    const ativos = chavesFiltros.filter(campo => campo !== 'busca' && entrada[campo].value.trim()).length;
     textoAlternarFiltros.textContent = recolhido ? 'Mostrar filtros' : 'Ocultar filtros';
     iconeAlternarFiltros.textContent = recolhido ? 'expand_more' : 'expand_less';
     btnAlternarFiltros.setAttribute('aria-expanded', String(!recolhido));
@@ -305,18 +248,9 @@ async function iniciarCatalogo() {
     grade.setAttribute('aria-busy', String(!erro));
     paginacao(true);
 
-    function atualizarDestaquesCampos() {
-      for (const campoEl of $$('[data-campo-filtro]')) {
-        const chave = campoEl.dataset.campoFiltro;
-        const ativo = chave === 'pais'
-          ? Boolean(entrada.pais.value.trim() || regiaoSelecionada)
-          : chave === 'proficiencia'
-            ? Boolean(proficienciaFiltro?.value)
-            : Boolean(entrada[chave]?.value.trim());
-        campoEl.classList.toggle('is-selecionado', ativo);
-      }
+    for (const campo of $$('[data-campo-filtro]')) {
+      campo.classList.toggle('is-selecionado', Boolean(filtros[campo.dataset.campoFiltro]));
     }
-    atualizarDestaquesCampos();
     atualizarEstadoPainelFiltros();
 
     if (erro) return;
@@ -324,57 +258,11 @@ async function iniciarCatalogo() {
     else return carregar(consulta, versao);
   }
 
-  btnDestino.addEventListener('click', () => {
-    const abrir = menuDestino.hidden;
-    menuDestino.hidden = !abrir;
-    btnDestino.setAttribute('aria-expanded', String(abrir));
-  });
-  menuDestino.addEventListener('click', evento => {
-    const opcao = evento.target.closest('[data-destino-tipo]');
-    if (!opcao) return;
-    const { destinoTipo, destinoValor } = opcao.dataset;
-    const paisAnterior = entrada.pais.value;
-    if (destinoTipo === 'regiao') {
-      regiaoSelecionada = destinoValor;
-      entrada.pais.value = '';
-    } else if (destinoTipo === 'pais') {
-      regiaoSelecionada = '';
-      entrada.pais.value = destinoValor;
-    } else {
-      regiaoSelecionada = '';
-      entrada.pais.value = '';
-    }
-    sincronizarVisualDestino();
-    fecharMenuDestino(true);
-    if (entrada.pais.value !== paisAnterior) {
-      atualizar();
-    } else {
-      dropdownDestino.classList.toggle('is-selecionado', Boolean(regiaoSelecionada));
-      atualizarEstadoPainelFiltros();
-    }
-  });
-  document.addEventListener('click', evento => {
-    if (!evento.target.closest('#dropdown-destino')) fecharMenuDestino();
-  });
-  document.addEventListener('keydown', evento => {
-    if (evento.key === 'Escape') fecharMenuDestino(true);
-  });
-
-  if (proficienciaFiltro) {
-    proficienciaFiltro.addEventListener('change', () => {
-      const campoProf = $('[data-campo-filtro="proficiencia"]');
-      campoProf?.classList.toggle('is-selecionado', Boolean(proficienciaFiltro.value));
-      atualizarEstadoPainelFiltros();
-    });
-  }
-
   btnAlternarFiltros.addEventListener('click', () => {
-    fecharMenuDestino();
     blocoFiltrosEstruturados.hidden = !blocoFiltrosEstruturados.hidden;
     atualizarEstadoPainelFiltros();
   });
-  for (const [campo, input] of Object.entries(entrada)) {
-    if (campo === 'pais') continue;
+  for (const input of Object.values(entrada)) {
     const evento = input.tagName === 'SELECT' ? 'change' : 'input';
     input.addEventListener(evento, () => atualizar({ adiar: evento === 'input' }));
   }
@@ -385,10 +273,6 @@ async function iniciarCatalogo() {
   for (const botao of [$('#btn-reset-all-filters'), limparVazio]) {
     botao.addEventListener('click', () => {
       for (const input of Object.values(entrada)) input.value = '';
-      regiaoSelecionada = '';
-      if (proficienciaFiltro) proficienciaFiltro.value = '';
-      sincronizarVisualDestino();
-      fecharMenuDestino();
       atualizar();
       if (botao.id === 'limpar-vazio') entrada.busca.focus();
     });

@@ -44,13 +44,13 @@ test('login público envia credenciais literais sem token de outra sessão', asy
 test('consultas autenticadas enviam Bearer e preservam filtros codificados', async () => {
   salvarToken('sessao');
   globalThis.fetch = async (endereco, opcoes) => {
-    assert.equal(new URL(endereco).searchParams.get('pais'), 'Itália');
+    assert.equal(new URL(endereco).searchParams.get('regiao'), 'América do Norte');
     assert.equal(opcoes.headers.Authorization, 'Bearer sessao');
     assert.equal(opcoes.body, undefined);
     assert.equal(opcoes.cache, 'no-store');
     return resposta(200, { itens: [], total: 0 });
   };
-  assert.equal((await api('/oportunidades?pais=It%C3%A1lia')).total, 0);
+  assert.equal((await api('/oportunidades?regiao=Am%C3%A9rica+do+Norte')).total, 0);
 });
 
 test('PUT de perfil serializa listas vazias, campos ausentes e referência documental', async () => {

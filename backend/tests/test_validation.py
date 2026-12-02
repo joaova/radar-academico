@@ -23,10 +23,11 @@ class ValidationTests(unittest.TestCase):
                 Filters(**data)
 
     def test_empty_filters_do_not_restrict(self):
-        filters = Filters(min="", max=" ", pais=" ")
+        filters = Filters(min="", max=" ", regiao=" ", proficiencia=" ")
         self.assertIsNone(filters.min)
         self.assertIsNone(filters.max)
-        self.assertEqual(filters.pais, "")
+        self.assertEqual(filters.regiao, "")
+        self.assertEqual(filters.proficiencia, "")
 
     def test_profile_numeric_boundaries(self):
         for data in ({"i3": -0.01}, {"i3": 10.01}, {"creditos": -1}, {"creditos": 101},

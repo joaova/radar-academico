@@ -89,12 +89,14 @@ class PostgresApiTests(test_api.ApiTests):
             source.initialize()
             seed_catalog(source)
             with source.connect() as connection:
+                connection.execute("ALTER TABLE oportunidades DROP COLUMN regiao")
                 connection.execute("UPDATE oportunidades SET bolsa = ?, beneficio = ? WHERE id = 'milano'",
                                    ("Auxílio mensal", "€ 850/mês"))
             for _ in range(2):
                 self.assertEqual(migrate(source.path, target)["oportunidades"], 8)
                 details = self.get("/api/oportunidades/milano").json()
                 self.assertEqual((details["bolsa"], details["beneficio"]), ("Sem bolsa", "Sem bolsa"))
+                self.assertEqual(details["regiao"], "Europa")
 
 
 class PostgresSettingsTests(unittest.TestCase):

@@ -28,7 +28,7 @@ def _empty_catalog_message(filters):
     has_filters = any(filters.get(field) for field in CATALOG_EXACT_FILTERS) or any(
         filters.get(field) is not None for field, _ in CATALOG_DURATION_FILTERS
     )
-    search_scope = "A busca por palavras-chave considera a universidade de destino, o título do edital e a cidade."
+    search_scope = "A busca por palavras-chave considera a universidade de destino, o título do edital, a cidade e o país."
     if has_text and has_filters:
         return f"{search_scope} Altere o termo pesquisado ou ajuste os filtros selecionados."
     if has_text:

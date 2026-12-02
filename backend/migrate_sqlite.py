@@ -8,7 +8,8 @@ import sqlite3
 from psycopg import sql
 
 from app.config import BASE_DIR, LOCAL_DATABASE_URL
-from app.domain import LEGACY_MONTHLY_AID, NO_SCHOLARSHIP, normalize
+from app.database import REGION_BACKFILL
+from app.domain import LEGACY_MONTHLY_AID, LEGACY_REGIONS_BY_COUNTRY, NO_SCHOLARSHIP, normalize
 from app.postgres import PostgresDatabase
 
 # Copia na ordem das chaves estrangeiras.
@@ -38,7 +39,7 @@ def migrate(source: Path, database: PostgresDatabase) -> dict[str, int]:
                 rows = sqlite.execute(f"SELECT * FROM {table}")
                 columns = [column[0] for column in rows.description]
                 key_index = columns.index(key)
-                scholarship_index = columns.index("bolsa") if table == "oportunidades" else None
+                field_indices = {field: index for index, field in enumerate(columns)} if table == "oportunidades" else {}
                 table_id = sql.Identifier(table)
                 key_id = sql.Identifier(key)
                 column_ids = sql.SQL(", ").join(map(sql.Identifier, columns))
@@ -49,16 +50,21 @@ def migrate(source: Path, database: PostgresDatabase) -> dict[str, int]:
                 select = sql.SQL("SELECT {} FROM {} WHERE {} = %s").format(column_ids, table_id, key_id)
                 counts[table] = 0
                 for row in rows:
-                    if scholarship_index is not None and normalize(row[scholarship_index]) == LEGACY_MONTHLY_AID:
+                    if field_indices:
                         migrated = list(row)
-                        migrated[scholarship_index] = NO_SCHOLARSHIP
-                        migrated[columns.index("beneficio")] = NO_SCHOLARSHIP
+                        if normalize(migrated[field_indices["bolsa"]]) == LEGACY_MONTHLY_AID:
+                            migrated[field_indices["bolsa"]] = NO_SCHOLARSHIP
+                            migrated[field_indices["beneficio"]] = NO_SCHOLARSHIP
+                        if "regiao" in field_indices and migrated[field_indices["regiao"]] is None:
+                            country = normalize(migrated[field_indices["pais"]])
+                            migrated[field_indices["regiao"]] = LEGACY_REGIONS_BY_COUNTRY.get(country)
                         row = tuple(migrated)
                     if target.execute(insert, row).rowcount == 0:
                         existing = target.execute(select, (row[key_index],)).fetchone()
                         if existing is None or tuple(existing[column] for column in columns) != row:
                             raise ValueError(f"Dados diferentes na tabela {table}. A importação foi cancelada.")
                     counts[table] += 1
+            target.execute(REGION_BACKFILL)
         return counts
 
 

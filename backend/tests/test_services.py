@@ -6,7 +6,7 @@ from time import perf_counter
 import unittest
 
 from app.database import Database
-from app.domain import today
+from app.domain import normalize, today
 from app.errors import ApplicationError
 from app.repository import Repository
 from app.schemas import Profile, Simulation
@@ -176,15 +176,15 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.radar.history(self.user_id, {"limite": 20, "offset": 0})["total"], 0)
 
     def test_successive_filters_use_and_and_removal_restores_catalog(self):
-        filters = {"area": "Engenharia e Tecnologia", "pais": "Itália", "idioma": "Inglês",
+        filters = {"area": "Engenharia e Tecnologia", "busca": "Itália", "regiao": "Europa", "idioma": "Inglês",
                    "nivel": "graduação", "bolsa": "Sem bolsa", "min": 6, "max": 6}
         result = self.radar.catalog(filters)
         self.assertEqual([item["id"] for item in result["itens"]], ["milano"])
-        self.assertEqual(self.radar.catalog({**filters, "pais": "Japão"})["total"], 0)
+        self.assertEqual(self.radar.catalog({**filters, "regiao": "Ásia"})["total"], 0)
         self.assertEqual(self.radar.catalog({})["total"], 8)
 
     def test_no_results_has_explanatory_message(self):
-        result = self.radar.catalog({"pais": "Japão", "idioma": "Espanhol"})
+        result = self.radar.catalog({"regiao": "Ásia", "idioma": "Espanhol"})
         self.assertEqual(result["total"], 0)
         self.assertEqual(result["itens"], [])
         self.assertIn("Altere ou remova", result["mensagem"])
@@ -195,7 +195,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.radar.catalog({"min": 7, "max": 11})["total"], 0)
 
     def test_normalization_multi_term_search_and_literal_sql_input(self):
-        self.assertEqual(self.radar.catalog({"pais": "italia", "idioma": "INGLES"})["total"], 1)
+        self.assertEqual(self.radar.catalog({"busca": "italia", "idioma": "INGLES"})["total"], 1)
         self.assertEqual(self.radar.catalog({"busca": "milao computacao"})["total"], 1)
         for term in ("%", "_", "' OR 1=1 --", "orientador inexistente"):
             with self.subTest(term=term):
@@ -217,13 +217,13 @@ class ServiceTests(unittest.TestCase):
             conn.execute("UPDATE oportunidades SET data_limite = ? WHERE id = 'munique'",
                          ((today() - timedelta(days=1)).isoformat(),))
             conn.execute("UPDATE oportunidades SET data_limite = ? WHERE id = 'milano'", (today().isoformat(),))
-        ids = {item["id"] for item in self.radar.catalog({})["itens"]}
+        items = self.radar.catalog({})["itens"]
+        ids = {item["id"] for item in items}
         self.assertIn("milano", ids)
         self.assertNotIn("paris", ids)
         self.assertNotIn("munique", ids)
         options = self.radar.filter_options()
-        self.assertNotIn("França", options["pais"])
-        self.assertNotIn("Alemanha", options["pais"])
+        self.assertEqual(options["area"], sorted({item["area"] for item in items}, key=normalize))
         self.assertEqual(options["duracao"], {"min": 6, "max": 12})
 
     def test_empty_catalog_without_seed(self):
@@ -260,6 +260,7 @@ class ServiceTests(unittest.TestCase):
             "titulo": "Sistemas de Informação",
             "cidade": "Buenos Aires",
             "pais": "Argentina",
+            "regiao": "América do Sul",
             "area": "Tecnologia e Informação",
             "nivel": "pós-graduação",
             "idioma": "Espanhol",
