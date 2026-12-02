@@ -6,6 +6,7 @@ const tipos = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.ico': 'image/vnd.microsoft.icon',
 };
 const porta = process.argv[2] === undefined ? 8000 : Number(process.argv[2]);
 if (!Number.isInteger(porta) || porta < 1 || porta > 65535) {
@@ -22,7 +23,7 @@ const servidor = createServer(async (req, res) => {
   const caminho = (req.url ?? '/').split('?')[0];
   const arquivo = caminho === '/' ? 'index.html' : caminho.slice(1);
   const tipo = tipos[extname(arquivo)];
-  if (!tipo || !/^[a-z0-9-]+\.(?:html|css|js)$/.test(arquivo)) {
+  if (!tipo || !/^[a-z0-9-]+\.(?:html|css|js|ico)$/.test(arquivo)) {
     res.writeHead(404).end();
     return;
   }
