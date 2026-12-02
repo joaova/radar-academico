@@ -30,6 +30,6 @@ Abra [a aplicação local](http://127.0.0.1:8000/) e crie uma conta. Para experi
 
 A interface usa HTML, CSS e JavaScript. A API usa Python, FastAPI e PostgreSQL 18. Em produção, o Render serve a aplicação e o Neon hospeda o banco.
 
-- [Documentação interativa da API local](http://127.0.0.1:8000/docs)
+- [Documentação interativa da API (Swagger)](https://radar-academico-89lm.onrender.com/docs)
 - [Guia do backend e testes](backend/README.md#testes)
 - [Relato do projeto de software (SDD)](backend/SDD.txt)
