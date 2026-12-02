@@ -54,8 +54,15 @@
       <a href="index.html" data-catalogo class="radar-marca"><span aria-hidden="true">◎</span> Radar Acadêmico</a>
       <nav aria-label="Navegação principal" class="radar-navegacao"><a href="index.html" data-catalogo>Explorar
           vagas</a><a href="historico.html">Histórico</a></nav>
-      <div class="radar-conta"><span data-slot="nomePerfil" class="radar-nome"></span><a data-perfil
-          href="perfil.html">Perfil</a><button id="sair" type="button">Sair</button></div>
+      <div class="radar-conta" hidden>
+        <button id="abrir-conta" type="button" aria-label="Menu da conta" aria-expanded="false" aria-controls="menu-conta">
+          <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+        </button>
+        <div id="menu-conta" class="radar-menu-conta" hidden>
+          <a data-perfil href="perfil.html">Editar perfil</a>
+          <button id="sair" type="button">Sair</button>
+        </div>
+      </div>
     </div>
   </header>
   <p id="estado-pagina" class="radar-status-pagina" role="status">Carregando…</p>

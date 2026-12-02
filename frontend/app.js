@@ -1045,7 +1045,6 @@ async function iniciarHistorico() {
 }
 
 function iniciarLogin() {
-  $('.radar-conta').hidden = true;
   $('.radar-navegacao').hidden = true;
   let cadastro = false;
   let enviando = false;
@@ -1100,12 +1099,10 @@ async function iniciar() {
   }
   if (!lerToken()) { pedirLogin(); return; }
   try {
-    const usuario = await api('/auth/me');
-    atualizarSlots(document, { nomePerfil: usuario.nome });
+    await api('/auth/me');
+    iniciarMenuConta();
     const rotas = { index: iniciarCatalogo, perfil: iniciarPerfil, detalhes: iniciarDetalhes, resultado: iniciarResultado, historico: iniciarHistorico };
     await rotas[pagina]();
-    // O nome acadêmico pode ser editado independentemente do nome de cadastro.
-    if (perfil) atualizarSlots(document, { nomePerfil: perfil.nome });
     links();
     principal.hidden = false;
     if (pagina === 'perfil' && location.hash === '#secao-historico-escolar') {
@@ -1129,8 +1126,33 @@ async function iniciar() {
   }
 }
 
-$('#sair').addEventListener('click', async () => {
-  $('#sair').disabled = true;
+function iniciarMenuConta() {
+  const conta = $('.radar-conta');
+  const abrir = $('#abrir-conta');
+  const menu = $('#menu-conta');
+  function exibirMenu(aberto) {
+    menu.hidden = !aberto;
+    abrir.setAttribute('aria-expanded', String(aberto));
+  }
+
+  abrir.addEventListener('click', () => exibirMenu(menu.hidden));
+  function fecharAoSair(evento) {
+    if (!conta.contains(evento.target)) exibirMenu(false);
+  }
+  document.addEventListener('click', fecharAoSair);
+  document.addEventListener('focusin', fecharAoSair);
+  conta.addEventListener('keydown', evento => {
+    if (evento.key !== 'Escape' || menu.hidden) return;
+    exibirMenu(false);
+    abrir.focus();
+  });
+  $('#sair').addEventListener('click', sairDaConta);
+  conta.hidden = false;
+}
+
+async function sairDaConta(evento) {
+  const botao = evento.currentTarget;
+  botao.disabled = true;
   try {
     await api('/auth/logout', { method: 'POST' });
     limparSessao();
@@ -1146,8 +1168,8 @@ $('#sair').addEventListener('click', async () => {
       $('main').before(aviso);
     }
     aviso.textContent = 'Não foi possível encerrar a sessão. ' + erro.message;
-    $('#sair').disabled = false;
+    botao.disabled = false;
   }
-});
+}
 
 iniciar();
