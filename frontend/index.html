@@ -85,12 +85,11 @@
             <div class="radar-busca-topo">
               <div class="radar-busca-cabecalho">
                 <label for="busca" class="radar-busca-titulo">Busca direta</label>
-                <p class="radar-busca-ajuda" id="busca-ajuda">Pesquise pelo nome de uma universidade, país ou cidade.
-                </p>
+                <p class="radar-busca-ajuda" id="busca-ajuda">Pesquise por universidade de destino, título do edital ou cidade.</p>
               </div>
               <div class="radar-busca-direta-caixa">
                 <span class="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">search</span>
-                <input class="radar-busca-input" placeholder="Ex.: Universidade de Lisboa, França, Paris..." type="text"
+                <input class="radar-busca-input" placeholder="Extensão Universitária" type="text"
                   id="busca" aria-describedby="busca-ajuda" maxlength="100">
               </div>
             </div>
@@ -395,9 +394,8 @@
           <div id="sem-resultados" class="radar-vazio bg-surface-container-lowest rounded-2xl p-space-xl text-center"
             hidden>
             <h2 class="font-headline-sm text-headline-sm">Nenhuma oportunidade encontrada</h2>
-            <p class="mt-space-xs text-on-surface-variant">Altere a busca ou remova alguns filtros.</p><button
-              id="limpar-vazio" type="button" class="mt-space-md text-primary font-bold">Limpar todos os
-              filtros</button>
+            <p class="mt-space-xs text-on-surface-variant"></p>
+            <button id="limpar-vazio" type="button" class="mt-space-md text-primary font-bold" hidden></button>
           </div>
         </section>
         <!-- 4. Componente de Paginação / Status Minimalista -->

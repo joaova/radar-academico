@@ -7,9 +7,9 @@ from uuid import uuid4
 
 from psycopg.errors import UniqueViolation
 
-from .domain import credit_percentage, is_active, simulate, eligibility
+from .domain import credit_percentage, is_active, normalize, simulate, eligibility
 from .errors import ApplicationError
-from .repository import Repository
+from .repository import CATALOG_DURATION_FILTERS, CATALOG_EXACT_FILTERS, Repository
 from .security import create_token, hash_password, token_digest, verify_password
 
 MAX_TRANSCRIPT_BYTES = 10 * 1024 * 1024
@@ -21,6 +21,21 @@ def utc_now():
 
 def public_user(user):
     return {key: user[key] for key in ("id", "nome", "email", "criado_em")}
+
+
+def _empty_catalog_message(filters):
+    has_text = bool(normalize(filters.get("busca", "")))
+    has_filters = any(filters.get(field) for field in CATALOG_EXACT_FILTERS) or any(
+        filters.get(field) is not None for field, _ in CATALOG_DURATION_FILTERS
+    )
+    search_scope = "A busca por palavras-chave considera a universidade de destino, o título do edital e a cidade."
+    if has_text and has_filters:
+        return f"{search_scope} Altere o termo pesquisado ou ajuste os filtros selecionados."
+    if has_text:
+        return f"{search_scope} Tente outro termo de busca."
+    if has_filters:
+        return f"Altere ou remova algum filtro para ampliar os resultados. {search_scope}"
+    return "Não há editais ativos disponíveis no momento."
 
 
 class AuthService:
@@ -125,11 +140,7 @@ class RadarService:
         with self.database.connect() as connection:
             items, total = Repository(connection).catalog(filters)
         return {"itens": items, "total": total, "limite": filters.get("limite", 20),
-                "offset": filters.get("offset", 0),
-                "mensagem": None if total else (
-                    "Nenhuma oportunidade encontrada para os filtros selecionados. "
-                    "Altere ou remova algum filtro para ampliar os resultados."
-                )}
+                "offset": filters.get("offset", 0), "mensagem": None if total else _empty_catalog_message(filters)}
 
     def filter_options(self):
         with self.database.connect() as connection:

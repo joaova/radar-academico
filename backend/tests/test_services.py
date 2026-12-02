@@ -230,7 +230,9 @@ class ServiceTests(unittest.TestCase):
         empty = Database(Path(self.directory.name) / "empty.sqlite3")
         empty.initialize()
         radar = RadarService(empty)
-        self.assertEqual(radar.catalog({})["total"], 0)
+        catalog = radar.catalog({"offset": 20})
+        self.assertEqual(catalog["total"], 0)
+        self.assertEqual(catalog["mensagem"], "Não há editais ativos disponíveis no momento.")
         self.assertEqual(radar.filter_options()["duracao"], {"min": None, "max": None})
 
     def test_foreign_keys_and_rollback(self):

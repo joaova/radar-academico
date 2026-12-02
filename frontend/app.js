@@ -130,6 +130,7 @@ async function iniciarCatalogo() {
   const textoAlternarFiltros = $('#texto-alternar-filtros');
   const iconeAlternarFiltros = $('#icone-alternar-filtros');
   const resumoFiltrosAtivos = $('#resumo-filtros-ativos');
+  const limparVazio = $('#limpar-vazio');
   let regiaoSelecionada = '';
   let offset = /^\d+$/.test(params.get('offset') || '') && Number.isSafeInteger(Number(params.get('offset'))) ? Number(params.get('offset')) : 0;
   let total = 0;
@@ -257,7 +258,13 @@ async function iniciarCatalogo() {
       }
       $('#results-count').textContent = total;
       $('#sem-resultados').hidden = total !== 0;
-      if (total === 0) $('#sem-resultados p').textContent = resposta.mensagem;
+      if (total === 0) {
+        $('#sem-resultados p').textContent = resposta.mensagem;
+        const temBusca = consulta.has('busca');
+        const temFiltros = chavesFiltros.some(campo => campo !== 'busca' && consulta.has(campo));
+        limparVazio.hidden = !temBusca && !temFiltros;
+        limparVazio.textContent = temBusca ? (temFiltros ? 'Limpar busca e filtros' : 'Limpar busca') : 'Limpar filtros';
+      }
       if (total > 0 && resposta.itens.length === 0) {
         $('#catalogo-status').textContent = 'Esta página não possui resultados. Volte à página anterior ou limpe os filtros.';
       } else $('#catalogo-status').hidden = true;
@@ -375,7 +382,7 @@ async function iniciarCatalogo() {
     evento.preventDefault();
     atualizar();
   });
-  for (const botao of [$('#btn-reset-all-filters'), $('#limpar-vazio')]) {
+  for (const botao of [$('#btn-reset-all-filters'), limparVazio]) {
     botao.addEventListener('click', () => {
       for (const input of Object.values(entrada)) input.value = '';
       regiaoSelecionada = '';

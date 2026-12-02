@@ -4,6 +4,9 @@ import json
 
 from .domain import SCHOLARSHIP_TYPES, normalize, today
 
+CATALOG_EXACT_FILTERS = ("nivel", "area", "idioma", "pais", "bolsa")
+CATALOG_DURATION_FILTERS = (("min", ">="), ("max", "<="))
+
 
 def dump(value) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False)
@@ -94,11 +97,11 @@ class Repository:
     def catalog(self, filters: dict, on_date=None):
         clauses = ["ativa = 1", "data_limite >= ?"]
         values = [(on_date or today()).isoformat()]
-        for field in ("nivel", "area", "idioma", "pais", "bolsa"):
+        for field in CATALOG_EXACT_FILTERS:
             if filters.get(field):
                 clauses.append(f"normalizar({field}) = ?")
                 values.append(normalize(filters[field]))
-        for field, operator in (("min", ">="), ("max", "<=")):
+        for field, operator in CATALOG_DURATION_FILTERS:
             if filters.get(field) is not None:
                 clauses.append(f"meses {operator} ?")
                 values.append(filters[field])

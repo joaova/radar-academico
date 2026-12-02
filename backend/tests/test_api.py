@@ -118,11 +118,45 @@ class ApiTests(unittest.TestCase):
         self.assertIn("Critério de busca não disponível", response.json()["mensagem"])
 
     def test_empty_results_and_reset(self):
-        response = self.get("/api/oportunidades", params={"pais": "Japão", "idioma": "Espanhol"})
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["itens"], [])
-        self.assertIn("Altere ou remova", response.json()["mensagem"])
-        self.assertEqual(self.get("/api/oportunidades").json()["total"], 8)
+        cases = (
+            ({"busca": "França"}, "Tente outro termo de busca"),
+            ({"pais": "Japão", "idioma": "Espanhol"}, "Altere ou remova algum filtro"),
+            ({"min": 24}, "Altere ou remova algum filtro"),
+            ({"busca": "Extensão Universitária", "bolsa": "Bolsa integral"},
+             "Altere o termo pesquisado ou ajuste os filtros selecionados"),
+        )
+        for params, guidance in cases:
+            with self.subTest(params=params):
+                response = self.get("/api/oportunidades", params=params)
+                self.assertEqual(response.status_code, 200, response.text)
+                result = response.json()
+                self.assertEqual(result["total"], 0)
+                self.assertEqual(result["itens"], [])
+                self.assertIn(guidance, result["mensagem"])
+                self.assertIn("a universidade de destino, o título do edital e a cidade", result["mensagem"])
+                if not params.get("busca"):
+                    self.assertNotIn("Altere o termo pesquisado", result["mensagem"])
+
+        result = self.get("/api/oportunidades").json()
+        self.assertEqual(result["total"], 8)
+        self.assertIsNone(result["mensagem"])
+
+    def test_search_matches_university_title_and_city_with_structured_filters(self):
+        cases = (
+            ({"busca": "Politecnico di Milano"}, "milano"),
+            ({"busca": "extensao universitaria"}, "demo-extensao"),
+            ({"busca": "Porto"}, "demo-extensao"),
+            ({"busca": "extensao universitaria", "pais": "Portugal", "bolsa": "Bolsa parcial", "min": 12},
+             "demo-extensao"),
+            ({"pais": "França"}, "paris"),
+        )
+        for params, expected in cases:
+            with self.subTest(params=params):
+                response = self.get("/api/oportunidades", params=params)
+                self.assertEqual(response.status_code, 200, response.text)
+                result = response.json()
+                self.assertEqual([item["id"] for item in result["itens"]], [expected])
+                self.assertIsNone(result["mensagem"])
 
     def test_invalid_duration_and_pagination(self):
         for params in ({"min": 12, "max": 6}, {"min": 0}, {"min": "seis"}, {"limite": 101}):
