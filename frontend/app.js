@@ -13,6 +13,7 @@ const rotulosElegibilidade = {
   elegivel: 'Elegível', nao_elegivel: 'Não elegível', incompleta: 'Avaliação incompleta',
 };
 const numero = new Intl.NumberFormat('pt-BR');
+const numeroHoras = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 20 });
 const dataHora = valor => new Date(valor).toLocaleString('pt-BR');
 let edital;
 let perfil;
@@ -395,6 +396,7 @@ async function iniciarCatalogo() {
 function textoCriterio(criterio, valor) {
   if (valor === null || valor === undefined || valor === '') return 'Não informado';
   if (criterio.campo === 'creditos') return numero.format(valor) + '%';
+  if (criterio.campo === 'horas_extensao') return `${numeroHoras.format(valor)} h`;
   return typeof valor === 'number' ? numero.format(valor) : valor;
 }
 
@@ -485,7 +487,7 @@ function cartaoCriterio(criterio, avaliado = false) {
   tipo.textContent = [criterio.obrigatorio ? 'Obrigatório (Elegibilidade)' : 'Adicional (Pontuação)', criterio.peso ? `Peso: ${criterio.peso}` : null].filter(Boolean).join(' · ');
   const detalhe = document.createElement('p');
   detalhe.className = 'text-body-sm mt-space-xs';
-  detalhe.textContent = (['i3', 'creditos', 'idioma'].includes(criterio.campo) ? 'Exigência mínima: ' : 'Critério: ') + textoCriterio(criterio, criterio.esperado);
+  detalhe.textContent = (['i3', 'creditos', 'idioma', 'horas_extensao'].includes(criterio.campo) ? 'Exigência mínima: ' : 'Critério: ') + textoCriterio(criterio, criterio.esperado);
   item.append(titulo, tipo, detalhe);
   if (avaliado) {
     detalhe.textContent += ` · Registrado no perfil: ${textoCriterio(criterio, criterio.valor)}`;
@@ -968,6 +970,7 @@ async function iniciarPerfil() {
   $('#creditos').value = perfil.creditos ?? '';
   $('#creditos-concluidos').value = perfil.creditos_concluidos ?? '';
   $('#creditos-totais').value = perfil.creditos_totais ?? '';
+  $('#horas-extensao').value = perfil.horas_extensao ?? '';
   $('#fonte-creditos').value = perfil.creditos_totais === null ? 'percentual' : 'contagem';
   opcoes($('#areas-perfil'), areas);
   iniciarHistoricoEscolar(perfil.historico_escolar);
@@ -1054,6 +1057,7 @@ async function iniciarPerfil() {
       i3: lerNumero('#i3'), creditos: contagem ? null : lerNumero('#creditos'),
       creditos_concluidos: contagem ? lerNumero('#creditos-concluidos') : null,
       creditos_totais: contagem ? lerNumero('#creditos-totais') : null,
+      horas_extensao: lerNumero('#horas-extensao'),
       idiomas: Object.fromEntries($$('[data-idioma]').filter(e => e.value).map(e => [e.dataset.idioma, e.value])),
       experiencias: lista('experiencias'), disciplinas: lista('disciplinas'),
       conceitos: Object.fromEntries($$('[data-disciplina-conceito]').filter(c => c.value)

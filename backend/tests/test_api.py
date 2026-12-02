@@ -96,7 +96,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["itens"], [])
         self.assertIn("Altere ou remova", response.json()["mensagem"])
-        self.assertEqual(self.get("/api/oportunidades").json()["total"], 7)
+        self.assertEqual(self.get("/api/oportunidades").json()["total"], 8)
 
     def test_invalid_duration_and_pagination(self):
         for params in ({"min": 12, "max": 6}, {"min": 0}, {"min": "seis"}, {"limite": 101}):
@@ -278,6 +278,47 @@ class ApiTests(unittest.TestCase):
         other_headers = {"Authorization": f"Bearer {token}"}
         self.assertEqual(self.client.get(document, headers=other_headers).status_code, 404)
         self.assertIsNone(self.client.get("/api/perfil", headers=other_headers).json()["historico_escolar"])
+
+    def test_extension_hours_tell_absence_from_insufficient_hours(self):
+        path = "/api/oportunidades/demo-extensao/elegibilidade"
+        simulation = "/api/oportunidades/demo-extensao/simulacoes"
+        self.assertEqual(self.upload_transcript().status_code, 200)
+
+        cases = (
+            (8, None, "incompleta", "ausente"),
+            (6.5, None, "nao_elegivel", "ausente"),
+            (8, 0, "nao_elegivel", "não atendido"),
+            (8, 99.5, "nao_elegivel", "não atendido"),
+            (8, 100, "elegivel", "atendido"),
+        )
+        for i3, hours, status, criterion_state in cases:
+            with self.subTest(i3=i3, hours=hours):
+                profile = complete_profile(i3=i3, horas_extensao=hours)
+                if hours is None:
+                    del profile["horas_extensao"]
+                updated = self.client.put("/api/perfil", headers=self.headers, json=profile)
+                self.assertEqual(updated.status_code, 200, updated.text)
+                self.assertEqual(self.get("/api/perfil").json()["horas_extensao"], hours)
+                checked = self.post(path)
+                self.assertEqual(checked.status_code, 201, checked.text)
+                result = checked.json()
+                self.assertEqual(result["situacao"], status)
+                criterion = next(c for c in result["criterios"] if c["campo"] == "horas_extensao")
+                self.assertEqual(criterion["esperado"], 100)
+                self.assertEqual(criterion["valor"], hours)
+                self.assertEqual(criterion["estado"], criterion_state)
+                if i3 < 7:
+                    self.assertEqual([c["campo"] for c in result["nao_atendidos"]], ["i3"])
+                    self.assertEqual([c["campo"] for c in result["ausentes"]], ["horas_extensao"])
+                if status != "elegivel":
+                    self.assertEqual(self.post(simulation).status_code, 409)
+
+        self.assertEqual(self.get("/api/simulacoes").json()["total"], 0)
+        self.assertEqual(self.get("/api/avaliacoes-elegibilidade").json()["total"], len(cases))
+        simulated = self.post(simulation)
+        self.assertEqual(simulated.status_code, 201, simulated.text)
+        self.assertEqual(simulated.json()["perfil_snapshot"]["horas_extensao"], 100)
+        self.assertEqual(simulated.json()["indice"], 0)
 
     def test_other_user_cannot_read_saved_simulation(self):
         self.client.put("/api/perfil", headers=self.headers, json=complete_profile())

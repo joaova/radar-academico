@@ -74,7 +74,7 @@ def evaluate_criterion(profile: dict, opportunity: dict, criterion: dict) -> dic
     missing = value is None or value == ""
     meets = False
     if not missing:
-        if field in ("i3", "creditos"):
+        if field in ("i3", "creditos", "horas_extensao"):
             meets = Decimal(str(value)) >= Decimal(str(expected))
         elif field == "idioma":
             meets = LANGUAGE_LEVELS.index(value) >= LANGUAGE_LEVELS.index(expected)

@@ -72,6 +72,13 @@ Abra pelo servidor HTTP: abrir os HTML diretamente pela pasta pode bloquear mód
 9. Troque I3 por **6,5** para demonstrar um requisito não atendido. Para demonstrar avaliação incompleta, deixe o I3 em branco. Em ambos os casos, a verificação bloqueia as ações na tela de detalhes.
 10. Use **Sair** e entre novamente: perfil, conceitos e resultados continuam vinculados à conta.
 
+Para testar o requisito de extensão, abra **Mobilidade em Extensão Universitária**.
+Com o PDF anexado e I3 **8**, deixe **Horas de atividades de extensão** em branco
+para obter **Avaliação incompleta**. Informe **0** ou um valor abaixo de **100**
+para obter **Não elegível**. Com **100 h**, o requisito é atendido. Se o I3 for
+**6,5** e as horas estiverem em branco, o resultado é **Não elegível**, com a
+pendência de extensão indicada separadamente.
+
 Para preparar uma conta de apresentação, cadastre uma conta comum e salve esses dados uma vez. O perfil completo sugerido está em [backend/examples/perfil.json](backend/examples/perfil.json), que também pode ser enviado pelo `PUT /api/perfil` na documentação da API. A aplicação não cria usuários nem define senhas automaticamente.
 
 Os conceitos são declarados pelo aluno: **A = 100%, B = 80%, C = 60%, D/FF = 0%**. Sem conceito, o desempenho recebe 0%; a disciplina cursada ainda pontua na dimensão de experiência. Os critérios e a fórmula de cada edital vêm da API e ficam preservados no resultado. Milão usa média ponderada, Estocolmo geométrica e Salamanca simples. Paris não possui critérios adicionais e apresenta índice **não aplicável**.

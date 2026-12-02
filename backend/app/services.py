@@ -34,7 +34,8 @@ class AuthService:
         profile = {"nome": name, "curso": None, "area": None,
                    "nivel": None, "i3": None, "creditos": None,
                    "creditos_concluidos": None, "creditos_totais": None,
-                   "idiomas": {}, "experiencias": None, "disciplinas": None, "conceitos": {}, "documentos": {}}
+                   "idiomas": {}, "experiencias": None, "horas_extensao": None,
+                   "disciplinas": None, "conceitos": {}, "documentos": {}}
         try:
             with self.database.connect() as connection:
                 Repository(connection).register(user, profile)

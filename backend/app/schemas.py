@@ -78,11 +78,12 @@ class Profile(Model):
     creditos_totais: int | None = Field(default=None, gt=0)
     idiomas: dict[Language, LanguageLevel] = Field(default_factory=dict)
     experiencias: list[Text] | None = Field(default=None, max_length=100)
+    horas_extensao: float | None = Field(default=None, ge=0)
     disciplinas: list[Text] | None = Field(default=None, max_length=200)
     conceitos: dict[Text, Grade] = Field(default_factory=dict, max_length=200)
     documentos: dict[Text, Reference] = Field(default_factory=dict, max_length=50)
 
-    @field_validator("i3", "creditos", "creditos_concluidos", "creditos_totais", mode="before")
+    @field_validator("i3", "creditos", "creditos_concluidos", "creditos_totais", "horas_extensao", mode="before")
     @classmethod
     def reject_bool(cls, value):
         if isinstance(value, bool):
@@ -151,12 +152,20 @@ class Pagination(Model):
 
 
 class Criterion(Model):
-    campo: Literal["nivel", "i3", "creditos", "idioma", "experiencia", "disciplina", "desempenho", "documento"]
+    campo: Literal["nivel", "i3", "creditos", "idioma", "experiencia", "disciplina",
+                   "desempenho", "documento", "horas_extensao"]
     rotulo: Text
     esperado: str | float
     obrigatorio: bool
     peso: float = Field(default=0, ge=0)
     chave: Text | None = None
+
+    @field_validator("esperado", mode="before")
+    @classmethod
+    def reject_bool(cls, value):
+        if isinstance(value, bool):
+            raise ValueError("O valor esperado não pode ser booleano.")
+        return value
 
     @model_validator(mode="after")
     def expected_type(self):
@@ -164,6 +173,9 @@ class Criterion(Model):
             limit = 10 if self.campo == "i3" else 100
             if not isinstance(self.esperado, (int, float)) or not 0 <= self.esperado <= limit:
                 raise ValueError(f"Mínimo de {self.campo} deve estar entre 0 e {limit}.")
+        elif self.campo == "horas_extensao":
+            if not isinstance(self.esperado, (int, float)) or self.esperado < 0:
+                raise ValueError("O mínimo de horas de extensão deve ser um número não negativo.")
         elif self.campo == "idioma" and self.esperado not in LANGUAGE_LEVELS:
             raise ValueError("Proficiência inválida.")
         elif self.campo == "nivel" and self.esperado not in ACADEMIC_LEVELS:

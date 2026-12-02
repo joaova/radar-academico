@@ -56,7 +56,7 @@ class PostgresApiTests(test_api.ApiTests):
         database.initialize()
         seed_catalog(database)
         self.assertEqual(self.get("/api/auth/me").json()["id"], self.user["id"])
-        self.assertEqual(self.get("/api/oportunidades").json()["total"], 7)
+        self.assertEqual(self.get("/api/oportunidades").json()["total"], 8)
 
 
 class PostgresSettingsTests(unittest.TestCase):

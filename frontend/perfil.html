@@ -23,6 +23,11 @@
       </div>
       <fieldset><legend class="font-bold mb-space-sm">Proficiência por idioma</legend><div id="idiomas-perfil" class="grid grid-cols-1 sm:grid-cols-3 gap-space-md"></div></fieldset>
       <fieldset><legend class="font-bold mb-space-sm">Experiência por área</legend><label><input id="experiencias-informadas" type="checkbox"> Informei minhas experiências (campo vazio significa nenhuma experiência)</label><label>Áreas em que tem experiência, uma por linha<textarea id="experiencias-perfil" class="radar-campo" rows="3" placeholder="Ex.: Engenharia e Tecnologia"></textarea></label></fieldset>
+      <label for="horas-extensao">
+        Horas de atividades de extensão
+        <input id="horas-extensao" class="radar-campo" type="number" min="0" step="any" placeholder="Não informado" aria-describedby="ajuda-horas-extensao">
+        <span id="ajuda-horas-extensao" class="text-body-sm text-on-surface-variant">Deixe em branco se não souber. Informe 0 se não realizou atividades de extensão.</span>
+      </label>
       <section id="secao-historico-escolar" class="grid gap-space-xs" aria-labelledby="titulo-historico-escolar">
         <h2 id="titulo-historico-escolar" class="font-bold">Histórico escolar</h2>
         <p id="status-historico-escolar" role="status"></p>

@@ -442,5 +442,51 @@
         }
       ]
     }
+  },
+  {
+    "id": "demo-extensao",
+    "universidade": "Universidade Demonstração",
+    "titulo": "Mobilidade em Extensão Universitária",
+    "cidade": "Porto",
+    "pais": "Portugal",
+    "area": "Engenharia e Tecnologia",
+    "meses": 12,
+    "nivel": "graduação",
+    "idioma": "Português",
+    "bolsa": "Bolsa parcial",
+    "beneficio": "€ 400/mês",
+    "vagas": 3,
+    "ativa": true,
+    "requisitos": [
+      {
+        "campo": "i3",
+        "rotulo": "I3 mínimo",
+        "esperado": 7,
+        "obrigatorio": true
+      },
+      {
+        "campo": "horas_extensao",
+        "rotulo": "Total de horas de atividades de extensão",
+        "esperado": 100,
+        "obrigatorio": true
+      },
+      {
+        "campo": "documento",
+        "chave": "historico_escolar",
+        "rotulo": "Histórico escolar",
+        "esperado": "Presente",
+        "obrigatorio": true
+      }
+    ],
+    "compatibilidade": {
+      "formula": "aritmetica",
+      "criterios": [
+        {
+          "tipo": "disciplina",
+          "rotulo": "Experiência em Aprendizado de Máquina",
+          "disciplina": "Aprendizado de Máquina"
+        }
+      ]
+    }
   }
 ]

@@ -23,7 +23,7 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 Abra **http://127.0.0.1:8001/docs** para executar as operações pela documentação
 interativa. OpenAPI: `/openapi.json`. Saúde: `/api/saude`. Encerre com `Ctrl+C`.
 
-A aplicação inicializa o schema no PostgreSQL e insere sete editais fictícios. Os prazos
+A aplicação inicializa o schema no PostgreSQL e insere oito editais fictícios. Os prazos
 são de 90 dias a partir da inserção; reiniciar não renova prazos. Os requisitos
 obrigatórios determinam a elegibilidade; os adicionais e a fórmula de compatibilidade
 são configurados por edital no banco. Não há conta ou senha predefinida.
@@ -99,9 +99,11 @@ válida sem correspondência retorna 200, lista vazia e mensagem. Valores de
 país/área/bolsa não cadastrados também resultam em lista vazia.
 
 O perfil contém curso, área, nível, I3 (0–10), proficiências A1–C2, experiências,
-disciplinas, conceitos por disciplina e referências documentais. Créditos podem ser percentual (0–100)
+horas de extensão, disciplinas, conceitos por disciplina e referências documentais. Créditos podem ser percentual (0–100)
 ou `creditos_concluidos` e `creditos_totais` juntos, nunca as duas fontes.
 Na contagem, o percentual é calculado sem arredondar antes da comparação.
+`horas_extensao` aceita horas não negativas, incluindo frações. `null` significa
+carga horária não informada. `0` significa que o estudante declarou zero horas.
 `experiencias=null` significa não informado; `[]` significa nenhuma experiência.
 O mesmo vale para disciplinas. O histórico escolar é enviado separadamente como
 PDF em `multipart/form-data`, no campo `arquivo`. A elegibilidade usa a presença
@@ -110,7 +112,8 @@ comprovam a presença do arquivo. O conteúdo e a autenticidade do PDF não são
 
 Cada requisito declara `campo`, `rotulo`, `esperado`, `obrigatorio`, `peso`
 e eventualmente `chave`. Campos: `nivel`, `i3`, `creditos`, `idioma`,
-`experiencia`, `disciplina`, `documento`. A chave identifica a disciplina,
+`experiencia`, `disciplina`, `documento`, `horas_extensao`. Para horas de extensão,
+`esperado` indica o mínimo inclusivo. A chave identifica a disciplina,
 o documento ou uma língua específica. Obrigatoriedade é explícita.
 
 O perfil aceita `conceitos`, um mapa de disciplina cursada para A, B, C, D ou FF.

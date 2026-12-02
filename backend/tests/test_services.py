@@ -181,7 +181,7 @@ class ServiceTests(unittest.TestCase):
         result = self.radar.catalog(filters)
         self.assertEqual([item["id"] for item in result["itens"]], ["milano"])
         self.assertEqual(self.radar.catalog({**filters, "pais": "Japão"})["total"], 0)
-        self.assertEqual(self.radar.catalog({})["total"], 7)
+        self.assertEqual(self.radar.catalog({})["total"], 8)
 
     def test_no_results_has_explanatory_message(self):
         result = self.radar.catalog({"pais": "Japão", "idioma": "Espanhol"})
@@ -191,7 +191,7 @@ class ServiceTests(unittest.TestCase):
 
     def test_duration_limits_are_inclusive(self):
         self.assertEqual(self.radar.catalog({"min": 6, "max": 6})["total"], 5)
-        self.assertEqual(self.radar.catalog({"min": 12, "max": 12})["total"], 2)
+        self.assertEqual(self.radar.catalog({"min": 12, "max": 12})["total"], 3)
         self.assertEqual(self.radar.catalog({"min": 7, "max": 11})["total"], 0)
 
     def test_normalization_multi_term_search_and_literal_sql_input(self):
@@ -205,11 +205,11 @@ class ServiceTests(unittest.TestCase):
         all_items = self.radar.catalog({})["itens"]
         first = self.radar.catalog({"limite": 2, "offset": 0})
         second = self.radar.catalog({"limite": 2, "offset": 2})
-        self.assertEqual(first["total"], 7)
+        self.assertEqual(first["total"], 8)
         self.assertEqual(first["itens"] + second["itens"], all_items[:4])
         beyond = self.radar.catalog({"offset": 100})
         self.assertEqual(beyond["itens"], [])
-        self.assertEqual(beyond["total"], 7)
+        self.assertEqual(beyond["total"], 8)
 
     def test_inactive_expired_and_last_day_in_catalog_and_filter_options(self):
         with self.db.connect() as conn:

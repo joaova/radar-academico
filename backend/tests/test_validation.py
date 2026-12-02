@@ -30,11 +30,15 @@ class ValidationTests(unittest.TestCase):
 
     def test_profile_numeric_boundaries(self):
         for data in ({"i3": -0.01}, {"i3": 10.01}, {"creditos": -1}, {"creditos": 101},
-                     {"i3": float("nan")}, {"creditos": float("inf")}, {"i3": True}):
+                     {"i3": float("nan")}, {"creditos": float("inf")}, {"i3": True},
+                     {"horas_extensao": -1}, {"horas_extensao": float("inf")}, {"horas_extensao": True}):
             with self.subTest(data=data), self.assertRaises(ValidationError):
                 Profile(**complete_profile(**data))
         for data in ({"i3": 0, "creditos": 0}, {"i3": 10, "creditos": 100}):
             Profile(**complete_profile(**data))
+        self.assertEqual(Profile(**complete_profile(horas_extensao=0)).horas_extensao, 0)
+        self.assertEqual(Profile(**complete_profile(horas_extensao=100.5)).horas_extensao, 100.5)
+        self.assertIsNone(Profile(**complete_profile()).horas_extensao)
 
     def test_credit_counts_consistency(self):
         invalid = [{"creditos": None, "creditos_concluidos": 40},
@@ -65,6 +69,9 @@ class ValidationTests(unittest.TestCase):
                      {"campo": "idioma", "esperado": "D3"}, {"campo": "nivel", "esperado": "outro"}):
             with self.subTest(data=data), self.assertRaises(ValidationError):
                 Criterion(**{**base, **data})
+        for invalid in (-1, "100", True, float("inf")):
+            with self.subTest(esperado=invalid), self.assertRaises(ValidationError):
+                Criterion(**{**base, "campo": "horas_extensao", "esperado": invalid})
 
     def test_email_normalization_and_name_validation(self):
         user = Registration(nome="  Aluno  ", email=" Aluno@EXAMPLE.COM ", senha="senha-segura")
