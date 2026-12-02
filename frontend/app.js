@@ -644,7 +644,7 @@ async function iniciarDetalhes() {
   });
   candidatar.addEventListener('click', () => {
     const aviso = $('#aviso-candidatura');
-    aviso.textContent = `Candidatura para ${edital.universidade} iniciada. Neste protótipo o envio não é executado.`;
+    aviso.textContent = 'Você está apto a se candidatar. Consulte as instruções do edital para enviar sua candidatura.';
     aviso.hidden = false;
   });
 }
