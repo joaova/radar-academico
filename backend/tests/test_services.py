@@ -177,7 +177,7 @@ class ServiceTests(unittest.TestCase):
 
     def test_successive_filters_use_and_and_removal_restores_catalog(self):
         filters = {"area": "Engenharia e Tecnologia", "pais": "Itália", "idioma": "Inglês",
-                   "nivel": "graduação", "bolsa": "Auxílio mensal", "min": 6, "max": 6}
+                   "nivel": "graduação", "bolsa": "Sem bolsa", "min": 6, "max": 6}
         result = self.radar.catalog(filters)
         self.assertEqual([item["id"] for item in result["itens"]], ["milano"])
         self.assertEqual(self.radar.catalog({**filters, "pais": "Japão"})["total"], 0)

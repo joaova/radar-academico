@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
 
-from .domain import normalize
+from .domain import LEGACY_MONTHLY_AID, NO_SCHOLARSHIP, normalize
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS usuarios (
@@ -75,6 +75,13 @@ CREATE INDEX IF NOT EXISTS idx_simulacoes_usuario
 """
 
 
+def migrate_scholarship_types(connection):
+    connection.execute(
+        "UPDATE oportunidades SET bolsa = ?, beneficio = ? WHERE normalizar(bolsa) = ?",
+        (NO_SCHOLARSHIP, NO_SCHOLARSHIP, LEGACY_MONTHLY_AID),
+    )
+
+
 class Database:
     def __init__(self, path: Path):
         self.path = Path(path)
@@ -103,5 +110,6 @@ class Database:
             if "compatibilidade" not in columns:
                 connection.execute("ALTER TABLE oportunidades ADD COLUMN compatibilidade TEXT "
                                    "CHECK(compatibilidade IS NULL OR json_valid(compatibilidade))")
+            migrate_scholarship_types(connection)
             connection.execute("PRAGMA user_version = 2")
 

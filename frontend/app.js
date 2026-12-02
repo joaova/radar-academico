@@ -138,11 +138,16 @@ async function iniciarCatalogo() {
   let temporizador;
   let geracao = 0;
 
-  for (const campo of ['area', 'idioma', 'bolsa']) {
+  for (const campo of ['area', 'idioma']) {
     opcoes(entrada[campo], opcoesApi[campo]);
     // Um filtro da URL pode já não existir nas opções atuais. Mantém a busca explícita.
     const valor = params.get(campo);
     if (valor && !opcoesApi[campo].includes(valor)) opcoes(entrada[campo], [valor]);
+  }
+  opcoes(entrada.bolsa, opcoesApi.bolsa);
+  const bolsaUrl = params.get('bolsa')?.trim();
+  if (bolsaUrl?.localeCompare('Auxílio mensal', 'pt-BR', { sensitivity: 'base' }) === 0) {
+    params.set('bolsa', 'Sem bolsa');
   }
 
   // Popula países no dropdown customizado de destino

@@ -1,6 +1,8 @@
 """Contrato HTTP em PostgreSQL real; use uma URL de banco exclusivo para testes."""
 
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 from uuid import uuid4
@@ -10,10 +12,12 @@ import psycopg
 from psycopg import sql
 
 from app.config import BASE_DIR, Settings
+from app.database import Database
 from app.domain import normalize
 from app.main import create_app
 from app.postgres import PostgresDatabase
 from app.seed import seed_catalog
+from migrate_sqlite import migrate
 from tests import test_api
 
 
@@ -74,6 +78,23 @@ class PostgresApiTests(test_api.ApiTests):
             response = restarted.get("/api/oportunidades/milano", headers=self.headers)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json()["proficiencia"], "B2")
+
+    def test_sqlite_import_converts_old_scholarship_on_first_run_and_retry(self):
+        target = self.client.app.state.database
+        with target.connect() as connection:
+            connection.execute("DELETE FROM oportunidades WHERE id = 'milano'")
+
+        with TemporaryDirectory() as directory:
+            source = Database(Path(directory) / "radar.sqlite3")
+            source.initialize()
+            seed_catalog(source)
+            with source.connect() as connection:
+                connection.execute("UPDATE oportunidades SET bolsa = ?, beneficio = ? WHERE id = 'milano'",
+                                   ("Auxílio mensal", "€ 850/mês"))
+            for _ in range(2):
+                self.assertEqual(migrate(source.path, target)["oportunidades"], 8)
+                details = self.get("/api/oportunidades/milano").json()
+                self.assertEqual((details["bolsa"], details["beneficio"]), ("Sem bolsa", "Sem bolsa"))
 
 
 class PostgresSettingsTests(unittest.TestCase):

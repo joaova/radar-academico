@@ -80,13 +80,37 @@ class ApiTests(unittest.TestCase):
     def test_combined_filters_and_details(self):
         response = self.get("/api/oportunidades", params={
             "pais": "italia", "area": "Engenharia e Tecnologia", "idioma": "Inglês",
-            "nivel": "graduação", "bolsa": "Auxílio mensal", "min": 6, "max": 6,
+            "nivel": "graduação", "bolsa": "sem bolsa", "min": 6, "max": 6,
         })
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["total"], 1)
         self.assertEqual(response.json()["itens"][0]["id"], "milano")
-        self.assertEqual(self.get("/api/oportunidades/milano").status_code, 200)
-        self.assertEqual(self.get("/api/oportunidades/filtros").status_code, 200)
+        details = self.get("/api/oportunidades/milano")
+        self.assertEqual(details.status_code, 200)
+        self.assertEqual((details.json()["bolsa"], details.json()["beneficio"]), ("Sem bolsa", "Sem bolsa"))
+        options = self.get("/api/oportunidades/filtros")
+        self.assertEqual(options.status_code, 200)
+        self.assertEqual(options.json()["bolsa"], ["Sem bolsa", "Bolsa parcial", "Bolsa integral"])
+
+    def test_migrate_monthly_aid_in_existing_catalog(self):
+        database = self.client.app.state.database
+        with database.connect() as connection:
+            connection.execute("UPDATE oportunidades SET bolsa = ?, beneficio = ? WHERE id = 'milano'",
+                               ("Auxílio mensal", "€ 850/mês"))
+        database.initialize()
+        database.initialize()
+
+        expected = {
+            "Sem bolsa": {"estocolmo", "milano", "salamanca"},
+            "Bolsa parcial": {"demo-compatibilidade", "demo-extensao"},
+            "Bolsa integral": {"coimbra", "munique", "paris"},
+        }
+        for scholarship, identifiers in expected.items():
+            with self.subTest(scholarship=scholarship):
+                response = self.get("/api/oportunidades", params={"bolsa": scholarship})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual({item["id"] for item in response.json()["itens"]}, identifiers)
+        self.assertEqual(self.get("/api/oportunidades/milano").json()["beneficio"], "Sem bolsa")
 
     def test_unknown_filter_is_not_silently_ignored(self):
         response = self.get("/api/oportunidades", params={"orientador": "Fulano"})

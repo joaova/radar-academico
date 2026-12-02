@@ -2,7 +2,7 @@
 
 import json
 
-from .domain import normalize, today
+from .domain import SCHOLARSHIP_TYPES, normalize, today
 
 
 def dump(value) -> str:
@@ -118,14 +118,14 @@ class Repository:
 
     def filter_options(self):
         rows = self.connection.execute(
-            "SELECT area,idioma,pais,bolsa,nivel,meses FROM oportunidades "
+            "SELECT area,idioma,pais,nivel,meses FROM oportunidades "
             "WHERE ativa = 1 AND data_limite >= ?", (today().isoformat(),),
         ).fetchall()
         options = {field: sorted({r[field] for r in rows}, key=normalize)
-                   for field in ("area", "idioma", "pais", "bolsa", "nivel")}
+                   for field in ("area", "idioma", "pais", "nivel")}
         months = [r["meses"] for r in rows]
-        return {**options, "duracao": {"min": min(months) if months else None,
-                                        "max": max(months) if months else None}}
+        return {**options, "bolsa": list(SCHOLARSHIP_TYPES),
+                "duracao": {"min": min(months) if months else None, "max": max(months) if months else None}}
 
     def add_opportunity(self, opportunity):
         columns = ("id", "universidade", "titulo", "cidade", "pais", "area", "meses", "nivel",

@@ -8,7 +8,7 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
-from .database import SCHEMA
+from .database import SCHEMA, migrate_scholarship_types
 
 # Mantém JSON como texto para compartilhar o repositório; PostgreSQL valida o conteúdo.
 POSTGRES_SCHEMA = re.sub(r"json_valid\((\w+)\)", r"(\1::jsonb IS NOT NULL)", SCHEMA).replace(
@@ -65,3 +65,4 @@ class PostgresDatabase:
                         CHECK(compatibilidade IS NULL OR compatibilidade::jsonb IS NOT NULL),
                     ALTER COLUMN proficiencia DROP NOT NULL;
             """)
+            migrate_scholarship_types(adapter)

@@ -66,11 +66,14 @@ test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulaç
     const sessao = await api('/auth/login', { method: 'POST', publico: true, body: credenciais });
     salvarToken(sessao.access_token);
     assert.equal((await api('/auth/me')).id, conta.id);
-    assert.ok((await api('/oportunidades/filtros')).pais.includes('Itália'));
-    const filtros = new URLSearchParams({ pais: 'Itália', idioma: 'Inglês', nivel: 'graduação', min: 6, max: 6 });
+    const opcoes = await api('/oportunidades/filtros');
+    assert.ok(opcoes.pais.includes('Itália'));
+    assert.deepEqual(opcoes.bolsa, ['Sem bolsa', 'Bolsa parcial', 'Bolsa integral']);
+    const filtros = new URLSearchParams({ pais: 'Itália', idioma: 'Inglês', nivel: 'graduação', bolsa: 'Sem bolsa', min: 6, max: 6 });
     const catalogo = await api(`/oportunidades?${filtros}`);
     assert.equal(catalogo.total, 1);
     assert.equal(catalogo.itens[0].id, 'milano');
+    assert.equal(catalogo.itens[0].beneficio, 'Sem bolsa');
     assert.equal((await api('/oportunidades/milano')).universidade, 'Politecnico di Milano');
     assert.equal((await api('/oportunidades?pais=Jap%C3%A3o')).total, 0);
     assert.equal((await api('/oportunidades/milano/elegibilidade')).situacao, 'incompleta');

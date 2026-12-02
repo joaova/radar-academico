@@ -11,6 +11,9 @@ LANGUAGE_LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 GRADE_POINTS = {"A": 100, "B": 80, "C": 60, "D": 0, "FF": 0}
 ACADEMIC_LEVELS = ("graduação", "pós-graduação")
 LANGUAGES = ("Inglês", "Espanhol", "Francês", "Alemão", "Italiano", "Português")
+NO_SCHOLARSHIP = "Sem bolsa"
+SCHOLARSHIP_TYPES = (NO_SCHOLARSHIP, "Bolsa parcial", "Bolsa integral")
+LEGACY_MONTHLY_AID = "auxilio mensal"
 AREAS = (
     "Engenharia e Tecnologia", "Ciências Exatas e Computação",
     "Negócios, Gestão e Finanças", "Ciências Sociais e Relações Internacionais",

@@ -10,8 +10,8 @@
     "nivel": "graduação",
     "idioma": "Inglês",
     "proficiencia": "B2",
-    "bolsa": "Auxílio mensal",
-    "beneficio": "€ 850/mês",
+    "bolsa": "Sem bolsa",
+    "beneficio": "Sem bolsa",
     "vagas": 4,
     "ativa": true,
     "requisitos": [
@@ -145,8 +145,8 @@
     "nivel": "graduação",
     "idioma": "Espanhol",
     "proficiencia": "B1",
-    "bolsa": "Auxílio mensal",
-    "beneficio": "€ 600/mês",
+    "bolsa": "Sem bolsa",
+    "beneficio": "Sem bolsa",
     "vagas": 6,
     "ativa": true,
     "requisitos": [
@@ -273,8 +273,8 @@
     "nivel": "graduação",
     "idioma": "Inglês",
     "proficiencia": "B2",
-    "bolsa": "Auxílio mensal",
-    "beneficio": "€ 1.100/mês",
+    "bolsa": "Sem bolsa",
+    "beneficio": "Sem bolsa",
     "vagas": 4,
     "ativa": true,
     "requisitos": [

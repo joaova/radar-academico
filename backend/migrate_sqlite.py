@@ -8,6 +8,7 @@ import sqlite3
 from psycopg import sql
 
 from app.config import BASE_DIR, LOCAL_DATABASE_URL
+from app.domain import LEGACY_MONTHLY_AID, NO_SCHOLARSHIP, normalize
 from app.postgres import PostgresDatabase
 
 # Copia na ordem das chaves estrangeiras.
@@ -37,6 +38,7 @@ def migrate(source: Path, database: PostgresDatabase) -> dict[str, int]:
                 rows = sqlite.execute(f"SELECT * FROM {table}")
                 columns = [column[0] for column in rows.description]
                 key_index = columns.index(key)
+                scholarship_index = columns.index("bolsa") if table == "oportunidades" else None
                 table_id = sql.Identifier(table)
                 key_id = sql.Identifier(key)
                 column_ids = sql.SQL(", ").join(map(sql.Identifier, columns))
@@ -47,6 +49,11 @@ def migrate(source: Path, database: PostgresDatabase) -> dict[str, int]:
                 select = sql.SQL("SELECT {} FROM {} WHERE {} = %s").format(column_ids, table_id, key_id)
                 counts[table] = 0
                 for row in rows:
+                    if scholarship_index is not None and normalize(row[scholarship_index]) == LEGACY_MONTHLY_AID:
+                        migrated = list(row)
+                        migrated[scholarship_index] = NO_SCHOLARSHIP
+                        migrated[columns.index("beneficio")] = NO_SCHOLARSHIP
+                        row = tuple(migrated)
                     if target.execute(insert, row).rowcount == 0:
                         existing = target.execute(select, (row[key_index],)).fetchone()
                         if existing is None or tuple(existing[column] for column in columns) != row:
