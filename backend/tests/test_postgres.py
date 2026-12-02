@@ -5,11 +5,13 @@ import unittest
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 from uuid import uuid4
 
+from fastapi.testclient import TestClient
 import psycopg
 from psycopg import sql
 
 from app.config import BASE_DIR, Settings
 from app.domain import normalize
+from app.main import create_app
 from app.postgres import PostgresDatabase
 from app.seed import seed_catalog
 from tests import test_api
@@ -57,6 +59,21 @@ class PostgresApiTests(test_api.ApiTests):
         seed_catalog(database)
         self.assertEqual(self.get("/api/auth/me").json()["id"], self.user["id"])
         self.assertEqual(self.get("/api/oportunidades").json()["total"], 8)
+
+    def test_startup_accepts_opportunities_without_proficiency_in_legacy_database(self):
+        database = self.client.app.state.database
+        with database.connect() as connection:
+            connection.execute("DELETE FROM oportunidades WHERE id = ?", ("demo-extensao",))
+            connection.execute("ALTER TABLE oportunidades ALTER COLUMN proficiencia SET NOT NULL")
+
+        with TestClient(create_app(Settings(database_url=self.database_url))) as restarted:
+            self.assertEqual(restarted.get("/api/saude").status_code, 200)
+            response = restarted.get("/api/oportunidades/demo-extensao", headers=self.headers)
+            self.assertEqual(response.status_code, 200)
+            self.assertIsNone(response.json()["proficiencia"])
+            response = restarted.get("/api/oportunidades/milano", headers=self.headers)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["proficiencia"], "B2")
 
 
 class PostgresSettingsTests(unittest.TestCase):
