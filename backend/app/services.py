@@ -146,14 +146,17 @@ class RadarService:
         with self.database.connect() as connection:
             return self.require_active(Repository(connection).opportunity(identifier))
 
+    def _assessment_context(self, repository, user_id, opportunity_id):
+        opportunity = self.require_active(repository.opportunity(opportunity_id))
+        found = repository.profile(user_id)
+        if found is None:
+            raise ApplicationError(404, "perfil_inexistente", "Perfil não encontrado.")
+        return opportunity, found["dados"]
+
     def simulate(self, user_id, opportunity_id):
         with self.database.connect() as connection:
             repository = Repository(connection)
-            opportunity = self.require_active(repository.opportunity(opportunity_id))
-            found = repository.profile(user_id)
-            if found is None:
-                raise ApplicationError(404, "perfil_inexistente", "Perfil não encontrado.")
-            profile = found["dados"]
+            opportunity, profile = self._assessment_context(repository, user_id, opportunity_id)
             assessment = eligibility(profile, opportunity)
             if assessment["situacao"] == "nao_elegivel":
                 raise ApplicationError(409, "nao_elegivel",
@@ -169,12 +172,25 @@ class RadarService:
 
     def eligibility(self, user_id, opportunity_id):
         with self.database.connect() as connection:
+            opportunity, profile = self._assessment_context(Repository(connection), user_id, opportunity_id)
+            return {**eligibility(profile, opportunity), "perfil_snapshot": profile}
+
+    def record_eligibility(self, user_id, opportunity_id):
+        with self.database.connect() as connection:
             repository = Repository(connection)
-            opportunity = self.require_active(repository.opportunity(opportunity_id))
-            found = repository.profile(user_id)
-            if found is None:
-                raise ApplicationError(404, "perfil_inexistente", "Perfil não encontrado.")
-            return {**eligibility(found["dados"], opportunity), "perfil_snapshot": found["dados"]}
+            opportunity, profile = self._assessment_context(repository, user_id, opportunity_id)
+            data = eligibility(profile, opportunity)
+            status = data.pop("situacao")
+            data.update(universidade=opportunity["universidade"], titulo=opportunity["titulo"])
+            identifier = str(uuid4())
+            now = utc_now().isoformat()
+            repository.save_eligibility(identifier, user_id, opportunity_id, now, status, data)
+            return {**data, "id": identifier, "oportunidade_id": opportunity_id, "criado_em": now, "situacao": status}
+
+    def eligibility_history(self, user_id, pagination):
+        with self.database.connect() as connection:
+            items, total = Repository(connection).eligibility_history(user_id, pagination["limite"], pagination["offset"])
+        return {"itens": items, "total": total, **pagination}
 
     def simulation(self, user_id, identifier):
         with self.database.connect() as connection:

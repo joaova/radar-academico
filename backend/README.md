@@ -2,18 +2,17 @@
 
 API em **Python + FastAPI + PostgreSQL** para simular compatibilidade (UC01) e
 filtrar oportunidades (UC02). Inclui cadastro, login, perfil individual,
-referências documentais e histórico de simulações.
+histórico escolar em PDF e históricos de avaliações e simulações.
 
 As regras estão em [specs](specs/); o relato de SDD das duas funcionalidades
 está em [SDD.txt](SDD.txt).
 
 ## Executar
 
-Use Python 3.12 ou superior, com `venv` e `pip`, e PostgreSQL 18 ou superior.
-Na raiz do projeto:
+Use Python 3.12 ou superior, com `venv` e `pip`. Inicie o PostgreSQL conforme o
+[guia do projeto](../README.md#executar-localmente). No terminal onde configurou a conexão, execute:
 
 ```bash
-bash backend/postgres-local.sh start
 cd backend
 python3.12 -m venv .venv
 source .venv/bin/activate
@@ -43,8 +42,8 @@ Também é possível demonstrar a API pelo `/docs`.
 3. Consulte `GET /api/oportunidades` combinando país Itália, idioma Inglês,
    nível graduação e duração mínima/máxima 6: retorna Milão. Troque o país
    por Japão: retorna lista vazia e orientação para alterar os filtros.
-4. Consulte `GET /api/oportunidades/milano/elegibilidade`: a conta nova tem
-   perfil incompleto; a resposta lista os dados ausentes sem gravar histórico.
+4. Execute `POST /api/oportunidades/milano/elegibilidade` para registrar uma
+   avaliação incompleta. Consulte as informações pendentes no resultado.
 5. Preencha `PUT /api/perfil` com [examples/perfil.json](examples/perfil.json).
    Em `PUT /api/perfil/historico-escolar`, envie um PDF no campo `arquivo`.
    O primeiro PUT substitui os dados acadêmicos. O anexo é atualizado separadamente.
@@ -55,8 +54,8 @@ Também é possível demonstrar a API pelo `/docs`.
    em branco para obter `incompleta`, com orientação para completar o perfil.
    Nos dois casos, tentar simular retorna HTTP 409 sem criar resultado.
    I3 exatamente 7 e créditos exatamente 40 atendem aos mínimos.
-8. Consulte `GET /api/simulacoes`: resultados anteriores preservam os dados
-   usados no cálculo. Finalize com `POST /api/auth/logout`.
+8. Consulte as avaliações em `GET /api/avaliacoes-elegibilidade` e as simulações
+   em `GET /api/simulacoes`. Finalize com `POST /api/auth/logout`.
 
 Requisições prontas: [examples/requisicoes.http](examples/requisicoes.http).
 
@@ -74,7 +73,9 @@ Requisições prontas: [examples/requisicoes.http](examples/requisicoes.http).
 | GET | /api/oportunidades/filtros | Opções disponíveis nos editais ativos |
 | GET | /api/oportunidades | Catálogo com filtros e paginação |
 | GET | /api/oportunidades/{id} | Detalhes e requisitos |
-| GET | /api/oportunidades/{id}/elegibilidade | Consulta requisitos obrigatórios, sem salvar simulação |
+| GET | /api/oportunidades/{id}/elegibilidade | Prévia da elegibilidade sem gravar uma avaliação |
+| POST | /api/oportunidades/{id}/elegibilidade | Calcula e registra a avaliação com os critérios e justificativas |
+| GET | /api/avaliacoes-elegibilidade | Histórico paginado das avaliações do próprio usuário |
 | POST | /api/oportunidades/{id}/simulacoes | Reavalia o perfil atual e calcula e registra o resultado se o aluno for elegível |
 | GET | /api/simulacoes | Histórico do próprio usuário |
 | GET | /api/simulacoes/{id} | Resultado e snapshots preservados |
@@ -152,7 +153,10 @@ e edital; editar dados não modifica simulações passadas.
 | RADAR_CORS_ORIGINS | http://127.0.0.1:8000,http://localhost:8000 | Origens autorizadas, separadas por vírgula |
 
 O PostgreSQL usa transações, chaves estrangeiras e validação de JSON. As tabelas
-são `usuarios`, `perfis`, `historicos_escolares`, `sessoes`, `oportunidades` e `simulacoes`.
+são `usuarios`, `perfis`, `historicos_escolares`, `sessoes`, `oportunidades`,
+`avaliacoes_elegibilidade` e `simulacoes`. As avaliações guardam o estado, os
+critérios avaliados e suas justificativas em registros próprios, vinculados ao
+usuário e ao edital. Uma simulação usa o perfil atual e tem seu próprio registro.
 O PDF fica em uma coluna binária `BYTEA`, com um anexo por perfil. O seed preenche
 configurações ausentes dos editais iniciais e preserva as já cadastradas, os prazos
 e os demais atributos. Senhas usam PBKDF2-SHA256

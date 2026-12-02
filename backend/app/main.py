@@ -18,8 +18,9 @@ from .config import Settings
 from .database import Database
 from .postgres import PostgresDatabase
 from .errors import ApplicationError
-from .schemas import (Catalog, Credentials, FilterOptions, Filters, Opportunity, Pagination,
-                      Profile, ProfileResponse, Registration, Simulation, SimulationHistory, Token, User, Eligibility)
+from .schemas import (Catalog, Credentials, Eligibility, EligibilityHistory, EligibilityRecord, FilterOptions,
+                      Filters, Opportunity, Pagination, Profile, ProfileResponse, Registration, Simulation,
+                      SimulationHistory, Token, User)
 from .seed import seed_catalog
 from .services import AuthService, MAX_TRANSCRIPT_BYTES, RadarService
 
@@ -161,6 +162,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                      tags=["UC01 — Simulador"])
     def eligibility(identifier: str, user: CurrentUser):
         return radar.eligibility(user["id"], identifier)
+
+    @application.post("/api/oportunidades/{identifier}/elegibilidade", status_code=201,
+                      response_model=EligibilityRecord, tags=["UC01 — Simulador"])
+    def record_eligibility(identifier: str, user: CurrentUser):
+        return radar.record_eligibility(user["id"], identifier)
+
+    @application.get("/api/avaliacoes-elegibilidade", response_model=EligibilityHistory, tags=["UC01 — Simulador"])
+    def eligibility_history(pagination: Annotated[Pagination, Query()], user: CurrentUser):
+        return radar.eligibility_history(user["id"], pagination.model_dump())
 
     @application.get("/api/simulacoes", response_model=SimulationHistory, tags=["UC01 — Simulador"])
     def history(pagination: Annotated[Pagination, Query()], user: CurrentUser):

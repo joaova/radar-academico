@@ -57,8 +57,8 @@ Content-Type: application/pdf
 < ./historico-escolar.pdf
 --radar-historico--
 
-### Verificar elegibilidade sem criar simulação
-GET {{base}}/api/oportunidades/milano/elegibilidade
+### Registrar avaliação de elegibilidade sem criar simulação
+POST {{base}}/api/oportunidades/milano/elegibilidade
 Authorization: Bearer {{token}}
 
 ### 8. UC01 — compatível, com índice 97 e candidatura habilitada
@@ -67,6 +67,10 @@ Authorization: Bearer {{token}}
 
 ### 9. Histórico — contém a simulação concluída
 GET {{base}}/api/simulacoes
+Authorization: Bearer {{token}}
+
+### Histórico de avaliações de elegibilidade
+GET {{base}}/api/avaliacoes-elegibilidade
 Authorization: Bearer {{token}}
 
 ### 10. Encerrar sessão

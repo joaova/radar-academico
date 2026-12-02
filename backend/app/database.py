@@ -51,6 +51,16 @@ CREATE TABLE IF NOT EXISTS oportunidades (
 );
 CREATE INDEX IF NOT EXISTS idx_oportunidades_ativas
     ON oportunidades(ativa, data_limite);
+CREATE TABLE IF NOT EXISTS avaliacoes_elegibilidade (
+    id TEXT PRIMARY KEY,
+    usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+    oportunidade_id TEXT NOT NULL REFERENCES oportunidades(id),
+    criado_em TEXT NOT NULL,
+    situacao TEXT NOT NULL CHECK(situacao IN ('elegivel', 'nao_elegivel', 'incompleta')),
+    dados TEXT NOT NULL CHECK(json_valid(dados))
+);
+CREATE INDEX IF NOT EXISTS idx_avaliacoes_elegibilidade_usuario
+    ON avaliacoes_elegibilidade(usuario_id, criado_em DESC, id);
 CREATE TABLE IF NOT EXISTS simulacoes (
     id TEXT PRIMARY KEY,
     usuario_id TEXT NOT NULL REFERENCES usuarios(id),

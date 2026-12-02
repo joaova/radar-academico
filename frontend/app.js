@@ -9,6 +9,9 @@ const $$ = (seletor, raiz = document) => [...raiz.querySelectorAll(seletor)];
 const params = new URLSearchParams(location.search);
 const pagina = document.body.dataset.page;
 const chavesFiltros = ['busca', 'nivel', 'area', 'idioma', 'pais', 'bolsa', 'min', 'max'];
+const rotulosElegibilidade = {
+  elegivel: 'Elegível', nao_elegivel: 'Não elegível', incompleta: 'Avaliação incompleta',
+};
 const numero = new Intl.NumberFormat('pt-BR');
 const dataHora = valor => new Date(valor).toLocaleString('pt-BR');
 let edital;
@@ -534,18 +537,19 @@ function renderResultadoElegibilidade(resultado) {
   const painel = $('#painel-resultado-elegibilidade');
   const textos = {
     elegivel: { dado: 'compativel', badge: 'radar-badge radar-badge-sucesso', icone: 'check_circle', cor: 'text-emerald-600',
-      rotulo: 'Elegível', titulo: 'Elegível', texto: 'Todos os requisitos obrigatórios foram atendidos. Você pode se candidatar agora; simular a compatibilidade é opcional.' },
+      texto: 'Todos os requisitos obrigatórios foram atendidos. Você pode se candidatar agora; simular a compatibilidade é opcional.' },
     nao_elegivel: { dado: 'incompativel', badge: 'radar-badge radar-badge-erro', icone: 'cancel', cor: 'text-red-600',
-      rotulo: 'Não elegível', titulo: 'Não elegível', texto: 'Pelo menos um requisito obrigatório não foi atendido. A candidatura e a simulação de compatibilidade estão indisponíveis.' },
+      texto: 'Pelo menos um requisito obrigatório não foi atendido. A candidatura e a simulação de compatibilidade estão indisponíveis.' },
     incompleta: { dado: 'incompleta', badge: 'radar-badge radar-badge-alerta', icone: 'pending_actions', cor: 'text-amber-600',
-      rotulo: 'Avaliação incompleta', titulo: 'Avaliação incompleta', texto: 'Faltam informações ou documentos para verificar algum requisito obrigatório. Complete o perfil e verifique novamente; até lá a candidatura e a simulação ficam indisponíveis.' },
+      texto: 'Faltam informações ou documentos para verificar algum requisito obrigatório. Complete o perfil e verifique novamente; até lá a candidatura e a simulação ficam indisponíveis.' },
   }[resultado.situacao];
+  const rotulo = rotulosElegibilidade[resultado.situacao];
   painel.dataset.situacao = textos.dado;
   $('#badge-resultado-elegibilidade').className = textos.badge;
-  $('#badge-resultado-elegibilidade').textContent = textos.rotulo;
+  $('#badge-resultado-elegibilidade').textContent = rotulo;
   $('#icone-resultado-elegibilidade').textContent = textos.icone;
   $('#icone-resultado-elegibilidade').className = `material-symbols-outlined text-[36px] shrink-0 ${textos.cor}`;
-  $('#titulo-resultado-elegibilidade').textContent = textos.titulo;
+  $('#titulo-resultado-elegibilidade').textContent = rotulo;
   $('#texto-resultado-elegibilidade').textContent = textos.texto;
   const motivos = [
     ...resultado.nao_atendidos.map(i => `⛔ Não atendido: ${i.rotulo} (exigido: ${textoCriterio(i, i.esperado)}; seu perfil: ${textoCriterio(i, i.valor)}).`),
@@ -601,7 +605,7 @@ async function iniciarDetalhes() {
     erroSimulacao.hidden = true;
     limparElegibilidade();
     try {
-      const resultado = await api(`${caminho}/elegibilidade`);
+      const resultado = await api(`${caminho}/elegibilidade`, { method: 'POST' });
       renderObrigatorios(resultado.criterios, true);
       renderResultadoElegibilidade(resultado);
       $('#bloco-resultado-elegibilidade').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1066,45 +1070,68 @@ async function iniciarPerfil() {
   });
 }
 
-async function iniciarHistorico() {
+function cartaoHistoricoAvaliacao(resultado) {
+  const item = criarElemento('article', 'bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm');
+  const titulo = criarElemento('h3', 'text-title-md font-bold', resultado.universidade);
+  const editalAvaliado = criarElemento('p', 'text-body-sm text-on-surface-variant', resultado.titulo);
+  const descricao = criarElemento('p', '', `${dataHora(resultado.criado_em)} · ${rotulosElegibilidade[resultado.situacao]}`);
+  const detalhes = criarElemento('details', 'mt-space-sm');
+  const resumo = criarElemento('summary', 'text-primary font-bold cursor-pointer', 'Ver critérios e justificativas');
+  const criterios = criarElemento('ul', 'grid gap-space-sm mt-space-sm');
+  criterios.append(...resultado.criterios.map(criterio => cartaoCriterio(criterio, true)));
+  detalhes.append(resumo, criterios);
+  item.append(titulo, editalAvaliado, descricao, detalhes);
+  return item;
+}
+
+function cartaoHistoricoSimulacao(resultado) {
+  const item = criarElemento('article', 'bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm');
+  const titulo = criarElemento('h3', 'text-title-md font-bold', resultado.oportunidade_snapshot.universidade);
+  const indice = resultado.indice === null ? 'sem índice' : `${resultado.indice}%`;
+  const descricao = criarElemento('p', '', `${dataHora(resultado.criado_em)} · ${resultado.estado} · Índice: ${indice}`);
+  const link = criarElemento('a', 'inline-block mt-space-sm text-primary font-bold', 'Ver resultado salvo');
+  link.href = urlResultado(resultado);
+  item.append(titulo, descricao, link);
+  return item;
+}
+
+function carregarListaHistorico(secao, caminho, nome, mensagemVazia, montarCartao) {
+  const lista = secao.querySelector('[data-lista]');
+  const estado = secao.querySelector('[data-estado]');
+  const aviso = secao.querySelector('[data-erro]');
+  const mais = secao.querySelector('[data-mais]');
   let offset = 0;
   let carregando = false;
-  const botao = $('#mais-simulacoes');
   async function carregar() {
     if (carregando) return;
     carregando = true;
-    botao.disabled = true;
-    $('#erro-historico').hidden = true;
-    $('#historico-status').textContent = 'Carregando simulações…';
+    mais.disabled = true;
+    aviso.hidden = true;
+    estado.textContent = `Carregando ${nome}…`;
     try {
-      const resposta = await api(`/simulacoes?limite=20&offset=${offset}`);
-      for (const resultado of resposta.itens) {
-        const item = document.createElement('article');
-        item.className = 'bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm';
-        const titulo = document.createElement('h2');
-        titulo.className = 'text-title-md font-bold';
-        titulo.textContent = resultado.oportunidade_snapshot.universidade;
-        const descricao = document.createElement('p');
-        descricao.textContent = `${dataHora(resultado.criado_em)} · ${resultado.estado} · Índice: ${resultado.indice === null ? 'sem índice' : resultado.indice + '%'}`;
-        const link = document.createElement('a');
-        link.className = 'inline-block mt-space-sm text-primary font-bold';
-        link.href = urlResultado(resultado);
-        link.textContent = 'Ver resultado salvo';
-        item.append(titulo, descricao, link);
-        $('#lista-simulacoes').append(item);
-      }
+      const resposta = await api(`${caminho}?limite=20&offset=${offset}`);
+      lista.append(...resposta.itens.map(montarCartao));
       offset += resposta.itens.length;
-      botao.hidden = offset >= resposta.total;
-      $('#historico-status').textContent = resposta.total ? `${offset} de ${resposta.total} simulações.` : 'Você ainda não realizou simulações. Explore o catálogo para começar.';
+      mais.hidden = offset >= resposta.total;
+      estado.textContent = resposta.total ? `${offset} de ${resposta.total} ${nome}.` : mensagemVazia;
     } catch (erro) {
-      mostrarErro($('#erro-historico p'), erro);
-      $('#erro-historico').hidden = false;
-      $('#historico-status').textContent = '';
-    } finally { carregando = false; botao.disabled = false; }
+      mostrarErro(aviso.querySelector('p'), erro);
+      aviso.hidden = false;
+      estado.textContent = '';
+    } finally { carregando = false; mais.disabled = false; }
   }
-  botao.addEventListener('click', carregar);
-  $('#tentar-historico').addEventListener('click', carregar);
-  await carregar();
+  mais.addEventListener('click', carregar);
+  secao.querySelector('[data-tentar]').addEventListener('click', carregar);
+  return carregar();
+}
+
+async function iniciarHistorico() {
+  await Promise.all([
+    carregarListaHistorico($('#historico-avaliacoes'), '/avaliacoes-elegibilidade', 'avaliações',
+      'Você ainda não verificou a elegibilidade de um edital.', cartaoHistoricoAvaliacao),
+    carregarListaHistorico($('#historico-simulacoes'), '/simulacoes', 'simulações',
+      'Você ainda não realizou simulações.', cartaoHistoricoSimulacao),
+  ]);
 }
 
 function iniciarLogin() {

@@ -194,6 +194,54 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.get("/api/simulacoes").json()["total"], 2)
         self.assertEqual(self.get(f"/api/simulacoes/{saved['id']}").json(), saved)
 
+    def test_eligibility_history_records_all_states_independently_of_simulations(self):
+        path = "/api/oportunidades/milano/elegibilidade"
+        history = "/api/avaliacoes-elegibilidade"
+        self.assertEqual(self.client.post(path).status_code, 401)
+        self.assertEqual(self.client.get(history).status_code, 401)
+        self.assertEqual(self.get(path).json()["situacao"], "incompleta")
+        self.assertEqual(self.get(history).json()["total"], 0)
+
+        incomplete = self.post(path)
+        self.assertEqual(incomplete.status_code, 201, incomplete.text)
+        self.assertEqual(incomplete.json()["situacao"], "incompleta")
+        self.assertTrue(incomplete.json()["ausentes"])
+
+        profile = complete_profile()
+        self.client.put("/api/perfil", headers=self.headers, json={**profile, "i3": 6.5})
+        ineligible = self.post(path)
+        self.assertEqual(ineligible.status_code, 201, ineligible.text)
+        self.assertEqual(ineligible.json()["situacao"], "nao_elegivel")
+        self.assertTrue(ineligible.json()["nao_atendidos"])
+        self.assertTrue(ineligible.json()["ausentes"])
+
+        self.client.put("/api/perfil", headers=self.headers, json=profile)
+        self.assertEqual(self.upload_transcript().status_code, 200)
+        eligible = self.post(path)
+        self.assertEqual(eligible.status_code, 201, eligible.text)
+        self.assertEqual(eligible.json()["situacao"], "elegivel")
+        self.assertEqual(self.get("/api/simulacoes").json()["total"], 0)
+
+        saved = [eligible.json(), ineligible.json(), incomplete.json()]
+        self.assertEqual(self.get(history).json()["itens"], saved)
+        page = self.get(history, params={"limite": 1, "offset": 1}).json()
+        self.assertEqual(page["total"], 3)
+        self.assertEqual(page["itens"], [ineligible.json()])
+        simulation = self.post("/api/oportunidades/milano/simulacoes")
+        self.assertEqual(simulation.status_code, 201, simulation.text)
+        self.assertEqual(self.get(history).json()["itens"], saved)
+
+        database = self.client.app.state.database
+        with database.connect() as connection:
+            connection.execute("UPDATE oportunidades SET ativa = 0 WHERE id = ?", ("milano",))
+        self.assertEqual(self.post(path).status_code, 409)
+        self.assertEqual(self.get(history).json()["itens"], saved)
+
+        account = {"email": "outra-avaliacao@example.com", "senha": "outra-senha"}
+        self.client.post("/api/auth/cadastro", json={"nome": "Outra", **account})
+        token = self.client.post("/api/auth/login", json=account).json()["access_token"]
+        self.assertEqual(self.client.get(history, headers={"Authorization": f"Bearer {token}"}).json()["itens"], [])
+
     def test_transcript_is_private_and_required_by_presence(self):
         document = "/api/perfil/historico-escolar"
         eligibility = "/api/oportunidades/milano/elegibilidade"

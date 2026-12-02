@@ -5,41 +5,43 @@ Projeto de Engenharia de Software para explorar oportunidades de intercâmbio e 
 | Pasta | Conteúdo |
 | --- | --- |
 | [frontend](frontend/) | Interface HTML/JavaScript integrada à API: cadastro, login, catálogo, perfil, detalhes, simulações e histórico. |
-| [backend](backend/) | API Python/FastAPI/PostgreSQL com autenticação, perfil individual, filtros e simulações persistidas. |
+| [backend](backend/) | API Python/FastAPI/PostgreSQL com autenticação, perfil individual, filtros e históricos de avaliações e simulações. |
 
 ## Executar localmente
 
-Instale PostgreSQL 18 ou superior e siga o [guia do backend](backend/README.md)
-para preparar o ambiente Python. Na raiz do projeto, inicie o banco:
+Prepare o ambiente Python conforme o [guia do backend](backend/README.md#executar).
+Na raiz do projeto, inicie o PostgreSQL 18 com Docker Compose e aponte a API para ele.
 
 ```bash
-bash backend/postgres-local.sh start
-```
-
-Se estiver migrando de uma versão que usava `backend/data/radar.sqlite3`, inicie
-o banco e execute o comando abaixo antes de iniciar a aplicação pela primeira vez.
-O arquivo SQLite é lido sem alterações. A importação cancela a transação se
-encontrar dados diferentes já cadastrados para a mesma chave.
-
-```bash
-backend/.venv/bin/python backend/migrate_sqlite.py
-```
-
-Inicie a interface e a API juntas:
-
-```bash
+docker compose up -d --wait postgres
+export DATABASE_URL='postgresql://radar:radar_local@127.0.0.1:5433/radar_academico'
 backend/.venv/bin/python -m uvicorn app.web:app --app-dir backend --host 127.0.0.1 --port 8000
 ```
 
-Abra **http://127.0.0.1:8000/**. A aplicação usa o PostgreSQL local por um socket
-do projeto. Para usar outro PostgreSQL, passe a URL em `DATABASE_URL` ao iniciar.
+Abra **http://127.0.0.1:8000/**. O Docker usa um volume persistente próprio. Para
+parar o contêiner, use `docker compose stop postgres`.
+
+### Reutilizar o banco local via socket
+
+Se você já usa o PostgreSQL nativo, inicie a aplicação com o socket do projeto.
+
+```bash
+bash backend/postgres-local.sh start
+unset DATABASE_URL
+backend/.venv/bin/python -m uvicorn app.web:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+Para importar dados legados de `backend/data/radar.sqlite3` para esse banco,
+inicie o PostgreSQL nativo e execute `backend/.venv/bin/python backend/migrate_sqlite.py`.
+O arquivo SQLite é lido sem alterações. A importação cancela a transação se
+encontrar dados diferentes já cadastrados para a mesma chave.
 
 Para encerrar o Uvicorn, use `Ctrl+C`. Para parar o banco local, execute
 `bash backend/postgres-local.sh stop`.
 
 ### Executar a interface e a API em processos separados
 
-Com o PostgreSQL iniciado, rode no primeiro terminal:
+Com o PostgreSQL iniciado, rode no terminal onde configurou a conexão:
 
 ```bash
 cd backend
@@ -61,7 +63,7 @@ Abra pelo servidor HTTP: abrir os HTML diretamente pela pasta pode bloquear mód
 
 1. Crie uma conta e entre. O perfil é individual e fica salvo no banco; não há preenchimento automático ao abrir um edital.
 2. Combine país **Itália**, idioma **Inglês**, nível **Graduação** e duração de **6 a 6 meses**: o catálogo inicial retorna Milão.
-3. Abra Milão e clique em **Verificar minha elegibilidade**. Uma conta nova apresenta informações pendentes, sem criar uma simulação no histórico.
+3. Abra Milão e clique em **Verificar minha elegibilidade**. Uma conta nova apresenta informações pendentes. A avaliação é salva em **Histórico**, separada das simulações.
 4. Em **Perfil**, anexe um histórico escolar em PDF de até 10 MB. Informe nível **Graduação**, I3 **8,6**, créditos **60%** e Inglês **B2**.
 5. Marque as experiências como informadas e inclua **Engenharia e Tecnologia**. Marque as disciplinas como informadas, adicione **Aprendizado de Máquina** e selecione o conceito **B** no campo correspondente. Salve o perfil.
 6. Volte a Milão e verifique a elegibilidade novamente. Os requisitos atendidos liberam **Candidatar-se** e **Simular compatibilidade**; a candidatura não exige pontuação mínima nem executar a simulação.

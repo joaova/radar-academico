@@ -137,6 +137,26 @@ class Repository:
              dump(opportunity["requisitos"]), dump(opportunity.get("compatibilidade"))),
         )
 
+    def save_eligibility(self, identifier, user_id, opportunity_id, now, status, data):
+        self.connection.execute(
+            "INSERT INTO avaliacoes_elegibilidade(id, usuario_id, oportunidade_id, criado_em, situacao, dados) "
+            "VALUES(?,?,?,?,?,?)",
+            (identifier, user_id, opportunity_id, now, status, dump(data)),
+        )
+
+    def eligibility_history(self, user_id, limit, offset):
+        total = self.connection.execute(
+            "SELECT count(*) AS total FROM avaliacoes_elegibilidade WHERE usuario_id = ?", (user_id,),
+        ).fetchone()["total"]
+        rows = self.connection.execute(
+            "SELECT id, oportunidade_id, criado_em, situacao, dados FROM avaliacoes_elegibilidade "
+            "WHERE usuario_id = ? ORDER BY criado_em DESC, id LIMIT ? OFFSET ?",
+            (user_id, limit, offset),
+        ).fetchall()
+        items = [{**json.loads(row["dados"]), "id": row["id"], "oportunidade_id": row["oportunidade_id"],
+                  "criado_em": row["criado_em"], "situacao": row["situacao"]} for row in rows]
+        return items, total
+
     def save_simulation(self, identifier, user_id, opportunity_id, now, result, profile, opportunity):
         self.connection.execute(
             "INSERT INTO simulacoes VALUES(?,?,?,?,?,?,?)",

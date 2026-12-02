@@ -71,7 +71,7 @@ O índice mede aderência às regras cadastradas; não é probabilidade de aprov
 1. Definir contratos validados de perfil, edital, requisito e resultado.
 2. Implementar domínio puro: presença, comparação, pontuação e elegibilidade.
 3. Persistir perfis, editais e snapshots de simulação em SQLite.
-4. Consultar elegibilidade sem alterar perfil ou criar histórico; expor consulta/atualização de perfil e execução/consulta de simulação via FastAPI.
+4. Registrar as avaliações de elegibilidade separadamente das simulações e disponibilizar ambos os históricos via FastAPI.
 5. Derivar testes dos cenários 1–5 da seção 8.1 e das regras acima.
 6. Confrontar especificação, código e testes; registrar resultados em SDD.txt.
 

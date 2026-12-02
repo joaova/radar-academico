@@ -17,22 +17,22 @@ TABLE_KEYS = {
     "historicos_escolares": "usuario_id",
     "sessoes": "token_hash",
     "oportunidades": "id",
+    "avaliacoes_elegibilidade": "id",
     "simulacoes": "id",
 }
+OPTIONAL_SOURCE_TABLES = {"historicos_escolares", "avaliacoes_elegibilidade"}
 
 
 def migrate(source: Path, database: PostgresDatabase) -> dict[str, int]:
     with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as sqlite:
         sqlite.execute("BEGIN")  # Um único snapshot para todas as tabelas.
-        source_has_transcripts = sqlite.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'historicos_escolares'",
-        ).fetchone() is not None
+        source_tables = {name for name, in sqlite.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         database.initialize()
         counts = {}
         with database.connect() as adapter:
             target = adapter.connection
             for table, key in TABLE_KEYS.items():
-                if table == "historicos_escolares" and not source_has_transcripts:
+                if table in OPTIONAL_SOURCE_TABLES and table not in source_tables:
                     continue
                 rows = sqlite.execute(f"SELECT * FROM {table}")
                 columns = [column[0] for column in rows.description]

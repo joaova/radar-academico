@@ -248,13 +248,31 @@ class CriterionResult(Criterion):
     contribuicao_percentual: float
 
 
-class Eligibility(Model):
+class EligibilityResult(Model):
     situacao: Literal["incompleta", "elegivel", "nao_elegivel"]
     criterios: list[CriterionResult]
     atendidos: list[CriterionResult]
     nao_atendidos: list[CriterionResult]
     ausentes: list[CriterionResult]
+
+
+class Eligibility(EligibilityResult):
     perfil_snapshot: ProfileSnapshot
+
+
+class EligibilityRecord(EligibilityResult):
+    id: str
+    oportunidade_id: str
+    criado_em: datetime
+    universidade: Text
+    titulo: Text
+
+
+class EligibilityHistory(Model):
+    itens: list[EligibilityRecord]
+    total: int
+    limite: int
+    offset: int
 
 
 class Simulation(Model):

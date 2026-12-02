@@ -74,6 +74,9 @@ test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulaç
     assert.equal((await api('/oportunidades/milano')).universidade, 'Politecnico di Milano');
     assert.equal((await api('/oportunidades?pais=Jap%C3%A3o')).total, 0);
     assert.equal((await api('/oportunidades/milano/elegibilidade')).situacao, 'incompleta');
+    assert.equal((await api('/avaliacoes-elegibilidade')).total, 0);
+    const incompleta = await api('/oportunidades/milano/elegibilidade', { method: 'POST' });
+    assert.equal(incompleta.situacao, 'incompleta');
     assert.equal((await api('/simulacoes')).total, 0);
     const simular = () => api('/oportunidades/milano/simulacoes', { method: 'POST' });
     await assert.rejects(simular, erro => erro.status === 409 && /informações obrigatórias/.test(erro.message));
@@ -103,10 +106,15 @@ test('cliente JavaScript conversa com API real: conta, filtros, perfil, simulaç
     assert.equal(download.type, 'application/pdf');
     assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf);
     assert.equal((await api('/oportunidades/milano/elegibilidade')).situacao, 'elegivel');
+    const elegivel = await api('/oportunidades/milano/elegibilidade', { method: 'POST' });
+    assert.equal(elegivel.situacao, 'elegivel');
+    assert.deepEqual((await api('/avaliacoes-elegibilidade')).itens, [elegivel, incompleta]);
+    assert.equal((await api('/simulacoes')).total, 0);
     const primeira = await simular();
     assert.equal(primeira.indice, 97);
     assert.equal(primeira.candidatura_habilitada, true);
     assert.equal((await api('/simulacoes')).total, 1);
+    assert.deepEqual((await api('/avaliacoes-elegibilidade')).itens, [elegivel, incompleta]);
     await api('/perfil', { method: 'PUT', body: { ...perfil, i3: 6.5 } });
     await assert.rejects(simular, erro => erro.status === 409 && /não está elegível/.test(erro.message));
     await api('/perfil', { method: 'PUT', body: { ...perfil, i3: null, documentos: {} } });
