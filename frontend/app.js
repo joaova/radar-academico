@@ -196,7 +196,10 @@ async function iniciarCatalogo() {
         atualizarSlots(card, { ...valoresEdital(item), indice: 'Simular', estado: 'Confira sua compatibilidade' });
         card.querySelector('.radar-estado').dataset.tom = 'alerta';
         card.querySelector('.radar-estado .material-symbols-outlined').textContent = 'info';
-        card.querySelector('a').href = url('detalhes', item.id);
+        const detalhes = url('detalhes', item.id);
+        for (const link of $$('[data-link-edital]', card)) link.href = detalhes;
+        card.querySelector('[data-link-edital="imagem"]')
+          .setAttribute('aria-label', `Ver detalhes da bolsa do edital ${item.titulo}`);
         grade.append(card);
       }
       $('#results-count').textContent = total;

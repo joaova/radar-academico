@@ -252,20 +252,21 @@
                 data-edital="">
                 <!-- Banner Superior c/ Metáfora Boarding Pass -->
                 <div class="relative h-52 w-full overflow-hidden">
-                  <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    data-slot="imagem"
-                    alt="" loading="lazy">
-                  <div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-transparent to-black/20">
+                  <a class="absolute inset-0 block" data-link-edital="imagem">
+                    <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      data-slot="imagem" alt="" loading="lazy">
+                  </a>
+                  <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-transparent to-black/20">
                   </div>
                   <!-- Badges Flutuantes -->
-                  <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                  <div class="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5">
                     <span
                       class="px-space-sm py-1 rounded-full bg-secondary text-on-secondary font-label-sm text-label-sm shadow-sm flex items-center gap-1"
                       data-slot="bolsa">
                       <span class="material-symbols-outlined text-[14px]" aria-hidden="true">payments</span>
                     </span>
                   </div>
-                  <div class="absolute top-3 right-3">
+                  <div class="pointer-events-none absolute top-3 right-3">
                     <span
                       class="px-space-sm py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-secondary font-label-sm text-label-sm shadow-sm flex items-center gap-1"
                       data-slot="editalAtivo">
@@ -273,7 +274,7 @@
                       ativo</span>
                   </div>
                   <!-- Identificador do Destino na Imagem -->
-                  <div class="absolute bottom-3 left-4 flex items-center gap-2 text-surface-container-lowest">
+                  <div class="pointer-events-none absolute bottom-3 left-4 flex items-center gap-2 text-surface-container-lowest">
 
                     <span class="font-label-md text-label-md uppercase tracking-wider font-semibold"
                       data-slot="local"></span>
@@ -324,7 +325,7 @@
                       <span class="font-label-sm text-label-sm font-semibold" data-slot="estado"></span>
                     </div>
                     <a class="inline-flex items-center gap-1 px-space-md py-2 rounded-full bg-primary text-on-primary font-label-sm text-label-sm shadow-sm hover:bg-primary-container transition-all"
-                      href="detalhes.html?edital=milano">
+                      data-link-edital>
                       <span>Ver Detalhes</span>
                       <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
                     </a>
