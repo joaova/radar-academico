@@ -22,6 +22,9 @@ O índice mede aderência às regras cadastradas; não é probabilidade de aprov
   aritmética simples, ponderada ou geométrica conforme o edital. Experiência vale
   0/100; desempenho por disciplina usa A=100, B=80, C=60, D/FF=0. Conceito ausente
   vale 0. Sem adicionais, índice nulo. Na geométrica, qualquer zero resulta em zero.
+  O edital pode listar disciplinas relacionadas a um critério. Cada disciplina
+  cursada distinta gera pontuações próprias de experiência e desempenho. Na média
+  ponderada, o peso de cada dimensão é dividido entre as disciplinas encontradas.
 - SIM05: todos os requisitos obrigatórios atendidos geram `elegivel`. Um
   requisito obrigatório comprovadamente não atendido gera `nao_elegivel`,
   mesmo com informações ausentes. O relatório identifica separadamente as

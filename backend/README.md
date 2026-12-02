@@ -121,11 +121,14 @@ Nomes são comparados sem diferenciar acentos e maiúsculas; conceitos para disc
 não cursadas são rejeitados. Perfis antigos sem o campo continuam válidos.
 
 O edital pode informar `compatibilidade` com `formula` (`aritmetica`, `ponderada`
-ou `geometrica`) e `criterios`. Um critério `area` define `rotulo` e `peso`;
-um critério `disciplina` define `rotulo`, `disciplina`, `pesoExperiencia` e
-`pesoDesempenho`. Pesos são positivos e usados somente na média ponderada.
-A dimensão de experiência é binária; desempenho usa A=100, B=80, C=60 e D/FF=0.
-Disciplina não cursada ou conceito ausente gera desempenho 0, sem afetar elegibilidade.
+ou `geometrica`) e `criterios`. Um critério `area` define `rotulo` e `peso`.
+Um critério `disciplina` define `rotulo`, a disciplina principal, a lista opcional
+`disciplinas_relacionadas`, `pesoExperiencia` e `pesoDesempenho`.
+O sistema compara os nomes sem diferenciar acentos ou maiúsculas e avalia cada
+disciplina distinta encontrada. A experiência vale 100 para disciplina cursada.
+O desempenho usa A=100, B=80, C=60 e D/FF=0. Conceito ausente vale 0. Sem
+disciplina correspondente, ambas as dimensões valem 0. Na média ponderada, o
+peso configurado de cada dimensão é dividido entre as disciplinas encontradas.
 
 A pontuação usa apenas os critérios adicionais, arredondando meio ponto para cima.
 Sem adicionais, o índice é nulo (não aplicável); na média geométrica, qualquer

@@ -1,5 +1,6 @@
 """Integração HTTP in-process. Necessita requirements-dev.txt; não abre portas."""
 
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -14,6 +15,7 @@ except ModuleNotFoundError as error:
 
 from app.config import Settings
 from app.main import create_app
+from app.seed import seed_catalog
 from tests.helpers import complete_profile, school_transcript_pdf
 
 
@@ -173,9 +175,9 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.get("/api/oportunidades/inexistente/elegibilidade").status_code, 404)
 
     def test_real_grades_persist_and_saved_result_survives_profile_changes_and_login(self):
+        subject = "Introdução ao Aprendizado de Máquina"
         profile = complete_profile(experiencias=["Engenharia e Tecnologia"],
-                                   disciplinas=["Aprendizado de Máquina"],
-                                   conceitos={"Aprendizado de Máquina": "B"})
+                                   disciplinas=[subject], conceitos={subject: "B"})
         response = self.client.put("/api/perfil", headers=self.headers, json=profile)
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(self.upload_transcript().status_code, 200)
@@ -183,16 +185,46 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(saved["indice"], 97)
         self.assertEqual(saved["formula"], "ponderada")
         self.assertEqual(saved["perfil_snapshot"]["conceitos"], profile["conceitos"])
+        performance = next(c for c in saved["criterios"] if c["campo"] == "desempenho")
+        self.assertEqual((performance["disciplina_cursada"], performance["valor"], performance["percentual"]),
+                         (subject, "B", 80))
         self.client.put("/api/perfil", headers=self.headers,
-                        json={**profile, "conceitos": {"Aprendizado de Máquina": "D"}})
+                        json={**profile, "conceitos": {subject: "D"}})
         self.assertEqual(self.post("/api/oportunidades/milano/simulacoes").json()["indice"], 83)
         self.assertEqual(self.get(f"/api/simulacoes/{saved['id']}").json(), saved)
         self.assertEqual(self.post("/api/auth/logout").status_code, 204)
         token = self.client.post("/api/auth/login", json={"email": "aluno@example.com", "senha": "senha-segura"}).json()["access_token"]
         self.headers = {"Authorization": f"Bearer {token}"}
-        self.assertEqual(self.get("/api/perfil").json()["conceitos"], {"Aprendizado de Máquina": "D"})
+        self.assertEqual(self.get("/api/perfil").json()["conceitos"], {subject: "D"})
         self.assertEqual(self.get("/api/simulacoes").json()["total"], 2)
         self.assertEqual(self.get(f"/api/simulacoes/{saved['id']}").json(), saved)
+
+    def test_seed_updates_existing_related_subjects_preserving_edited_settings(self):
+        database = self.client.app.state.database
+        path = "/api/oportunidades/milano"
+        old = self.get(path).json()
+        config = old["compatibilidade"]
+        subject = next(c for c in config["criterios"] if c["tipo"] == "disciplina")
+        subject.pop("disciplinas_relacionadas")
+        subject["pesoExperiencia"] = 7
+        config["formula"] = "geometrica"
+        with database.connect() as connection:
+            connection.execute("UPDATE oportunidades SET compatibilidade = ?, titulo = ? WHERE id = ?",
+                               (json.dumps(config), "Título personalizado", "milano"))
+        seed_catalog(database)
+        updated = self.get(path).json()
+        self.assertEqual(updated["data_limite"], old["data_limite"])
+        self.assertEqual(updated["titulo"], "Título personalizado")
+        self.assertEqual(updated["compatibilidade"]["formula"], "geometrica")
+        subject["disciplinas_relacionadas"] = ["Introdução ao Aprendizado de Máquina"]
+        self.assertEqual(updated["compatibilidade"], config)
+
+        subject["disciplinas_relacionadas"] = ["Disciplina escolhida localmente"]
+        with database.connect() as connection:
+            connection.execute("UPDATE oportunidades SET compatibilidade = ? WHERE id = ?",
+                               (json.dumps(config), "milano"))
+        seed_catalog(database)
+        self.assertEqual(self.get(path).json()["compatibilidade"], config)
 
     def test_eligibility_history_records_all_states_independently_of_simulations(self):
         path = "/api/oportunidades/milano/elegibilidade"

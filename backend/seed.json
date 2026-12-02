@@ -64,6 +64,7 @@
           "tipo": "disciplina",
           "rotulo": "Aprendizado de Máquina",
           "disciplina": "Aprendizado de Máquina",
+          "disciplinas_relacionadas": ["Introdução ao Aprendizado de Máquina"],
           "pesoExperiencia": 2,
           "pesoDesempenho": 1
         }
@@ -430,6 +431,7 @@
           "tipo": "disciplina",
           "rotulo": "Aprendizado de Máquina",
           "disciplina": "Aprendizado de Máquina",
+          "disciplinas_relacionadas": ["Introdução ao Aprendizado de Máquina"],
           "pesoExperiencia": 2,
           "pesoDesempenho": 1
         },
@@ -484,7 +486,8 @@
         {
           "tipo": "disciplina",
           "rotulo": "Experiência em Aprendizado de Máquina",
-          "disciplina": "Aprendizado de Máquina"
+          "disciplina": "Aprendizado de Máquina",
+          "disciplinas_relacionadas": ["Introdução ao Aprendizado de Máquina"]
         }
       ]
     }

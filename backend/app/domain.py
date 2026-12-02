@@ -1,8 +1,9 @@
 """Regras puras de UC01/UC02. Não importa FastAPI, Pydantic ou SQLite."""
 
 from datetime import date, datetime
-from decimal import Decimal, ROUND_HALF_UP
-from math import prod
+from decimal import Decimal
+from fractions import Fraction
+from math import exp, fsum, log
 import unicodedata
 from zoneinfo import ZoneInfo
 
@@ -68,7 +69,10 @@ def criterion_value(profile: dict, opportunity: dict, criterion: dict):
 
 
 def evaluate_criterion(profile: dict, opportunity: dict, criterion: dict) -> dict:
-    value = criterion_value(profile, opportunity, criterion)
+    return _evaluate_value(criterion_value(profile, opportunity, criterion), criterion)
+
+
+def _evaluate_value(value, criterion: dict) -> dict:
     expected = criterion["esperado"]
     field = criterion["campo"]
     missing = value is None or value == ""
@@ -119,62 +123,77 @@ def eligibility(profile: dict, opportunity: dict) -> dict:
             "nao_atendidos": failed, "ausentes": absent}
 
 
-def additional_criteria(opportunity: dict) -> tuple[str, list[dict]]:
+def evaluate_additional_criteria(profile: dict, opportunity: dict) -> tuple[str, list[dict]]:
     config = opportunity.get("compatibilidade")
     if config is None:
-        return "ponderada", [c for c in opportunity["requisitos"] if not c["obrigatorio"]]
+        return "ponderada", [evaluate_criterion(profile, opportunity, c)
+                             for c in opportunity["requisitos"] if not c["obrigatorio"]]
+
+    subjects = {}
+    for name in profile.get("disciplinas") or []:
+        subjects.setdefault(normalize(name), name)
+    grades = {normalize(name): grade for name, grade in profile.get("conceitos", {}).items()}
+    absent_experience = None if profile.get("disciplinas") is None else "Não"
+
     criteria = []
-    for item in config["criterios"]:
+    for item in config.get("criterios", []):
         common = {"obrigatorio": False, "rotulo": item["rotulo"]}
         if item["tipo"] == "area":
-            criteria.append({**common, "campo": "experiencia", "esperado": "Sim",
-                             "peso": item.get("peso", 1)})
-        else:
-            criteria.extend([
-                {**common, "campo": "disciplina", "chave": item["disciplina"],
-                 "rotulo": f"{item['rotulo']} · Experiência", "esperado": "Sim",
-                 "peso": item.get("pesoExperiencia", 1)},
-                {**common, "campo": "desempenho", "chave": item["disciplina"],
-                 "rotulo": f"{item['rotulo']} · Desempenho", "esperado": "A",
-                 "peso": item.get("pesoDesempenho", 1)},
-            ])
-    return config["formula"], criteria
+            criteria.append(evaluate_criterion(profile, opportunity, {
+                **common, "campo": "experiencia", "esperado": "Sim", "peso": item.get("peso", 1),
+            }))
+            continue
+
+        accepted = {normalize(name) for name in (item["disciplina"], *item.get("disciplinas_relacionadas", []))}
+        matches = [(key, name) for key, name in subjects.items() if key in accepted]
+        divisor = len(matches) or 1
+        experience_weight = Fraction(str(item.get("pesoExperiencia", 1))) / divisor
+        grade_weight = Fraction(str(item.get("pesoDesempenho", 1))) / divisor
+        for key, name in matches or [(None, item["disciplina"])]:
+            subject = {**common, "chave": name, "disciplina_cursada": name if key is not None else None}
+            criteria.append(_evaluate_value("Sim" if key is not None else absent_experience, {
+                **subject, "campo": "disciplina", "rotulo": f"{item['rotulo']} · Experiência",
+                "esperado": "Sim", "peso": experience_weight,
+            }))
+            criteria.append(_evaluate_value(grades.get(key), {
+                **subject, "campo": "desempenho", "rotulo": f"{item['rotulo']} · Desempenho",
+                "esperado": "A", "peso": grade_weight,
+            }))
+    return config.get("formula", "aritmetica"), criteria
 
 
 def simulate(profile: dict, opportunity: dict, *, assessment: dict | None = None) -> dict:
-    formula, additional = additional_criteria(opportunity)
+    formula, scored = evaluate_additional_criteria(profile, opportunity)
     if assessment is None:
         assessment = eligibility(profile, opportunity)
     required = [{**criterion, "peso": 0, "pontos_obtidos": 0.0} for criterion in assessment["criterios"]]
-    scored = [evaluate_criterion(profile, opportunity, criterion) for criterion in additional]
     criteria = required + scored
     missing = bool(assessment["ausentes"])
     incomplete = assessment["situacao"] == "incompleta"
     eligible = assessment["situacao"] == "elegivel"
-    if formula != "ponderada":
-        for criterion in scored:
-            criterion["peso"] = 1
-            criterion["pontos_obtidos"] = criterion["percentual"] / 100
-    weight = sum(Decimal(str(c.get("peso", 0))) for c in scored)
-    obtained = sum(Decimal(str(c["pontos_obtidos"])) for c in scored)
+    weights = [Fraction(str(c.get("peso", 0))) if formula == "ponderada" else Fraction(1) for c in scored]
+    points = [item_weight * c["percentual"] / 100 for c, item_weight in zip(scored, weights)]
+    weight = sum(weights, Fraction(0))
+    obtained = sum(points, Fraction(0))
     raw = obtained * 100 / weight if weight else None
     calculation = ""
     if raw is not None:
         if formula == "geometrica":
             scores = [c["percentual"] for c in scored]
-            raw = Decimal(str(prod(score / 100 for score in scores) ** (1 / len(scores)) * 100))
+            mean = exp(fsum(map(log, scores)) / len(scores)) if all(scores) else 0
+            raw = Fraction(str(mean))
             calculation = f"Raiz de ordem {len(scores)} de ({' × '.join(str(s) for s in scores)})"
         elif formula == "aritmetica":
             calculation = f"({' + '.join(str(c['percentual']) for c in scored)}) ÷ {len(scored)}"
         else:
-            terms = ' + '.join(f"{c['percentual']}×{c['peso']:g}" for c in scored)
+            terms = ' + '.join(f"{c['percentual']}×{item_weight:g}" for c, item_weight in zip(scored, weights))
             calculation = f"({terms}) ÷ {weight:g}"
-    index = None if missing or raw is None else int(raw.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-    for criterion in criteria:
-        criterion["contribuicao_percentual"] = (
-            float((Decimal(str(criterion["pontos_obtidos"])) * 100 / weight)
-                  .quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if weight and formula != "geometrica" else 0
-        )
+    index = None if missing or raw is None else int(raw + Fraction(1, 2))
+    for criterion, item_weight, item_points in zip(scored, weights, points):
+        criterion["peso"] = float(item_weight)
+        criterion["pontos_obtidos"] = float(item_points)
+        if weight and formula != "geometrica":
+            criterion["contribuicao_percentual"] = int(item_points * 10000 / weight + Fraction(1, 2)) / 100
     status = "incompleta" if incomplete else "compativel" if eligible else "incompativel"
     label = {"incompleta": "Avaliação incompleta", "compativel": "Elegível",
              "incompativel": "Requisito obrigatório não atendido"}[status]

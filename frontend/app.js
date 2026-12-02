@@ -523,6 +523,10 @@ function renderCriteriosAdicionaisInfo(config) {
   $('#requisitos-adicionais').replaceChildren(...config.criterios.map(criterio => {
     const card = criarElemento('div', 'radar-card-criterio');
     card.append(criarElemento('h3', 'text-title-md font-bold text-on-surface', criterio.rotulo));
+    if (criterio.tipo === 'disciplina') {
+      const nomes = [criterio.disciplina, ...(criterio.disciplinas_relacionadas ?? [])];
+      card.append(criarElemento('p', 'text-body-sm text-on-surface-variant mt-2', `Disciplinas aceitas: ${nomes.join(', ')}`));
+    }
     const lista = criarElemento('ul', 'text-body-sm text-on-surface-variant mt-2 grid gap-1');
     for (const dim of dimensoesDoCriterio(criterio)) {
       const li = criarElemento('li', 'flex items-center justify-between gap-2');
@@ -817,7 +821,7 @@ async function iniciarResultado() {
       if (criterio.peso && FORMULAS[avaliacao.formula].usaPesos) {
         const badgePeso = document.createElement('span');
         badgePeso.className = 'radar-badge radar-badge-info';
-        badgePeso.textContent = `Peso: ${criterio.peso}`;
+        badgePeso.textContent = `Peso: ${numero.format(criterio.peso)}`;
         badges.append(badgePeso);
       }
       topo.append(rotulo, badges);
@@ -842,6 +846,9 @@ async function iniciarResultado() {
       // Detalhes da avaliação
       const corpo = document.createElement('div');
       corpo.className = 'text-body-sm text-on-surface-variant flex flex-col gap-1 mt-1';
+      if (criterio.disciplina_cursada) {
+        corpo.append(criarElemento('p', 'font-semibold', `Disciplina considerada: ${criterio.disciplina_cursada}`));
+      }
 
       const linhaDados = document.createElement('p');
       linhaDados.className = 'text-[12px]';

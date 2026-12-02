@@ -203,8 +203,17 @@ class SubjectCriterion(Model):
     tipo: Literal["disciplina"]
     rotulo: Text
     disciplina: Text
+    disciplinas_relacionadas: list[Text] = Field(default_factory=list, max_length=200)
     pesoExperiencia: float = Field(default=1, gt=0)
     pesoDesempenho: float = Field(default=1, gt=0)
+
+    @model_validator(mode="after")
+    def unique_related_subjects(self):
+        names = {normalize(self.disciplina): self.disciplina}
+        for name in self.disciplinas_relacionadas:
+            names.setdefault(normalize(name), name)
+        self.disciplinas_relacionadas = list(names.values())[1:]
+        return self
 
 
 class Compatibility(Model):
@@ -252,12 +261,14 @@ class FilterOptions(Model):
 
 
 class CriterionResult(Criterion):
+    rotulo: Annotated[str, Field(min_length=1, max_length=220)]
     estado: Literal["ausente", "atendido", "não atendido"]
     valor: str | float | None
     justificativa: str
     percentual: int
     pontos_obtidos: float
     contribuicao_percentual: float
+    disciplina_cursada: Text | None = None
 
 
 class EligibilityResult(Model):

@@ -113,6 +113,12 @@ class ValidationTests(unittest.TestCase):
                        {"formula": "ponderada", "criterios": [{"tipo": "disciplina", "rotulo": "Curso"}]}):
             with self.subTest(config=config), self.assertRaises(ValidationError):
                 Opportunity(**{**opportunity(), "compatibilidade": config})
+        edital = opportunity()
+        subject = edital["compatibilidade"]["criterios"][1]
+        subject["disciplinas_relacionadas"].extend(["aprendizado de maquina", "introducao ao aprendizado de maquina"])
+        model = Opportunity.model_validate(edital)
+        self.assertEqual(model.compatibilidade.criterios[1].disciplinas_relacionadas,
+                         ["Introdução ao Aprendizado de Máquina"])
 
 
 if __name__ == "__main__":

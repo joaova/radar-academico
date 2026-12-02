@@ -142,6 +142,53 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(result["indice"], 33)
         self.assertTrue(result["elegivel"])
 
+    def test_related_subject_matches_the_group_with_its_own_grade(self):
+        edital = opportunity()
+        subject = edital["compatibilidade"]["criterios"][1]
+        edital["compatibilidade"] = {"formula": "aritmetica", "criterios": [subject]}
+        alias = "Introducao ao Aprendizado de Maquina"
+        for name, score in ((alias, 100), ("Introdução à Física", 0)):
+            with self.subTest(name=name):
+                profile = complete_profile(disciplinas=[name], conceitos={name: "A"})
+                result = simulate(profile, edital)
+                criteria = [c for c in result["criterios"] if not c["obrigatorio"]]
+                self.assertEqual(result["indice"], score)
+                self.assertTrue(result["elegivel"])
+                self.assertEqual([c["percentual"] for c in criteria], [score, score])
+                self.assertTrue(all(c["disciplina_cursada"] == (name if score else None) for c in criteria))
+
+    def test_related_subjects_are_scored_once_per_normalized_name(self):
+        edital = opportunity()
+        subject = edital["compatibilidade"]["criterios"][1]
+        edital["compatibilidade"] = {"formula": "aritmetica", "criterios": [subject]}
+        main = "Aprendizado de Máquina"
+        alias = "Introdução ao Aprendizado de Máquina"
+        profile = complete_profile(disciplinas=[main, alias, "INTRODUCAO AO APRENDIZADO DE MAQUINA"],
+                                   conceitos={main: "A", alias: "B"})
+        result = simulate(profile, edital)
+        self.assertEqual(result["indice"], 95)
+        scored = [c for c in result["criterios"] if not c["obrigatorio"]]
+        self.assertEqual([(c["disciplina_cursada"], c["percentual"]) for c in scored],
+                         [(main, 100), (main, 100), (alias, 100), (alias, 80)])
+        edital["compatibilidade"]["formula"] = "geometrica"
+        profile["conceitos"][alias] = "D"
+        self.assertEqual(simulate(profile, edital)["indice"], 0)
+
+    def test_related_subjects_split_weights_without_losing_precision(self):
+        edital = opportunity()
+        area, subject = edital["compatibilidade"]["criterios"]
+        area["peso"] = 5
+        subject["disciplinas_relacionadas"].append("Tópicos de Aprendizado de Máquina")
+        names = [subject["disciplina"], *subject["disciplinas_relacionadas"]]
+        profile = complete_profile(experiencias=[edital["area"]], disciplinas=names,
+                                   conceitos=dict(zip(names, ("A", "B", "C"))))
+        result = simulate(profile, edital)
+        self.assertEqual(result["peso_total"], 8)
+        self.assertEqual(result["pontos_obtidos"], 7.8)
+        self.assertEqual(result["indice"], 98)  # 97,5 arredonda para cima.
+        subject_weights = [c["peso"] for c in result["criterios"] if c.get("disciplina_cursada")]
+        self.assertEqual(subject_weights, [2 / 3, 1 / 3] * 3)
+
     def test_arithmetic_and_geometric_formulas_use_saved_grades(self):
         profile = complete_profile(experiencias=["Engenharia e Tecnologia"],
                                    disciplinas=["Aprendizado de Máquina"],
