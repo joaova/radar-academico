@@ -1038,7 +1038,6 @@ async function iniciarHistorico() {
 }
 
 function iniciarLogin() {
-  $('.radar-navegacao').hidden = true;
   let cadastro = false;
   let enviando = false;
   if (params.get('expirada')) $('#aviso-login').textContent = 'Sua sessão expirou ou foi encerrada. Entre novamente para continuar.';
