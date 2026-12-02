@@ -1105,6 +1105,7 @@ async function iniciar() {
   } catch (erro) {
     if (erro instanceof ApiError && erro.status === 401) return;
     const estado = $('#estado-pagina');
+    estado.setAttribute('aria-busy', 'false');
     estado.setAttribute('role', 'alert');
     estado.textContent = erro.message + ' ';
     const voltar = document.createElement('a');

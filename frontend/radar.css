@@ -554,3 +554,36 @@ textarea.radar-campo { resize: vertical; }
 .radar-login-alternar:hover { background: #f0f7ff; border-color: #006194; }
 .radar-login-alternar:focus-visible { outline: 2px solid #006194; outline-offset: 2px; }
 .radar-login-marca img { width: 2.25rem; height: 2.25rem; object-fit: contain; }
+
+.radar-status-pagina[aria-busy="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .9rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1rem;
+  color: #006194;
+  background: #f8fafc;
+  font-size: clamp(.95rem, 3.5vw, 1.1rem);
+  font-weight: 700;
+  text-align: center;
+}
+.radar-status-pagina[aria-busy="true"]::before {
+  width: clamp(2.25rem, 10vw, 3rem);
+  aspect-ratio: 1;
+  border: clamp(3px, .8vw, 4px) solid #c7e2f0;
+  border-top-color: #006194;
+  border-right-color: #006194;
+  border-radius: 50%;
+  animation: radar-carregando .8s linear infinite;
+  content: "";
+}
+@keyframes radar-carregando { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .radar-status-pagina[aria-busy="true"]::before { animation-duration: 2.4s; }
+}
