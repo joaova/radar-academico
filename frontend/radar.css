@@ -37,16 +37,15 @@
 .radar-indice { text-align: center; margin-left: .5rem; }
 .radar-banner { background: linear-gradient(140deg, #006194, #d3e4fe); }
 
-.radar-medidor {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  width: 10rem;
-  height: 10rem;
-  border: .45rem solid #ffffffa6;
-  border-radius: 50%;
-  background: #ffffff14;
+.radar-percentual-compatibilidade {
+  font-size: clamp(3rem, 6vw, 4.75rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
+.radar-explicacao-compatibilidade { flex: 1 1 12rem; }
+.radar-criterio-obrigatorio { padding-block: .65rem; }
+.radar-criterio-obrigatorio:not(:last-child) { border-bottom: 1px solid #e2e8f0; }
 
 .radar-noscript {
   position: fixed;

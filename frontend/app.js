@@ -377,7 +377,8 @@ function cartaoDetalhesCriterio(criterio, avaliado = false) {
 
 function cartaoCriterio(criterio, avaliado = false) {
   const item = document.createElement(avaliado ? 'li' : 'div');
-  item.className = 'bg-surface-container-lowest rounded-xl shadow-sm p-space-md border border-surface-container-high/50';
+  item.className = criterio.obrigatorio ? 'radar-criterio-obrigatorio'
+    : 'bg-surface-container-lowest rounded-xl shadow-sm p-space-md border border-surface-container-high/50';
   const titulo = document.createElement('strong');
   titulo.className = 'text-title-md text-on-surface block';
   titulo.textContent = criterio.rotulo;
@@ -639,14 +640,7 @@ async function iniciarResultado() {
 
   function renderCardObrigatorio(criterio, tipo) {
     const li = document.createElement('li');
-    li.className = 'p-space-sm rounded-xl border flex flex-col gap-1 text-body-sm';
-    if (tipo === 'atendido') {
-      li.className += ' bg-emerald-50/60 border-emerald-200 text-emerald-950';
-    } else if (tipo === 'nao_atendido') {
-      li.className += ' bg-red-50/60 border-red-200 text-red-950';
-    } else {
-      li.className += ' bg-amber-50/60 border-amber-200 text-amber-950';
-    }
+    li.className = 'radar-criterio-obrigatorio flex flex-col gap-1 text-body-sm';
 
     const topo = document.createElement('div');
     topo.className = 'flex items-center justify-between gap-1';
@@ -661,11 +655,11 @@ async function iniciarResultado() {
     const motivo = document.createElement('p');
     motivo.className = 'text-[11px] font-medium mt-0.5';
     if (tipo === 'nao_atendido') {
-      motivo.textContent = '⛔ Requisito não atendido: impede a candidatura.';
+      motivo.textContent = 'Requisito não atendido.';
     } else if (tipo === 'ausente') {
-      motivo.textContent = '⚠️ Documento/informação ausente: impede a avaliação de elegibilidade.';
+      motivo.textContent = 'Documento ou informação pendente.';
     } else {
-      motivo.textContent = '✓ Requisito atendido com sucesso.';
+      motivo.textContent = 'Requisito atendido.';
     }
 
     li.append(topo, detalhe, motivo);
