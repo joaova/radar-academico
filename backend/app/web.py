@@ -30,7 +30,7 @@ def create_web_app(settings: Settings | None = None):
     @application.api_route("/{filename}", methods=["GET", "HEAD"], include_in_schema=False)
     def frontend_file(filename: str):
         # A mesma lista de formatos do servidor local; não expor testes ou configuração.
-        if not re.fullmatch(r"[a-z0-9-]+\.(?:html|css|js|ico)", filename):
+        if not re.fullmatch(r"[a-z0-9-]+\.(?:html|css|js|ico|webp)", filename):
             raise HTTPException(status_code=404)
         path = FRONTEND / filename
         if not path.is_file():
