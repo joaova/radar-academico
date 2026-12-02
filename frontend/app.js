@@ -134,6 +134,7 @@ async function iniciarCatalogo() {
   const textoAlternarFiltros = $('#texto-alternar-filtros');
   const iconeAlternarFiltros = $('#icone-alternar-filtros');
   const resumoFiltrosAtivos = $('#resumo-filtros-ativos');
+  const limparFiltros = $('#btn-reset-all-filters');
   const limparVazio = $('#limpar-vazio');
   const filtrosIniciais = consultaCatalogo(params);
   const offsetInicial = filtrosIniciais.get('offset') || '';
@@ -167,12 +168,9 @@ async function iniciarCatalogo() {
     textoAlternarFiltros.textContent = recolhido ? 'Mostrar filtros' : 'Ocultar filtros';
     iconeAlternarFiltros.textContent = recolhido ? 'expand_more' : 'expand_less';
     btnAlternarFiltros.setAttribute('aria-expanded', String(!recolhido));
-    if (recolhido && ativos > 0) {
-      resumoFiltrosAtivos.textContent = ativos === 1 ? '1 filtro aplicado' : `${ativos} filtros aplicados`;
-      resumoFiltrosAtivos.hidden = false;
-    } else {
-      resumoFiltrosAtivos.hidden = true;
-    }
+    resumoFiltrosAtivos.textContent = ativos === 1 ? '1 filtro aplicado' : `${ativos} filtros aplicados`;
+    resumoFiltrosAtivos.hidden = ativos === 0;
+    limparFiltros.hidden = ativos === 0;
   }
 
   function paginacao(carregando = false) {
@@ -269,17 +267,18 @@ async function iniciarCatalogo() {
     const evento = input.tagName === 'SELECT' ? 'change' : 'input';
     input.addEventListener(evento, () => atualizar({ adiar: evento === 'input' }));
   }
-  $('#form-filtros').addEventListener('submit', evento => {
-    evento.preventDefault();
+  limparFiltros.addEventListener('click', () => {
+    for (const campo of chavesFiltros) {
+      if (campo !== 'busca') entrada[campo].value = '';
+    }
     atualizar();
+    btnAlternarFiltros.focus();
   });
-  for (const botao of [$('#btn-reset-all-filters'), limparVazio]) {
-    botao.addEventListener('click', () => {
-      for (const input of Object.values(entrada)) input.value = '';
-      atualizar();
-      if (botao.id === 'limpar-vazio') entrada.busca.focus();
-    });
-  }
+  limparVazio.addEventListener('click', () => {
+    for (const input of Object.values(entrada)) input.value = '';
+    atualizar();
+    entrada.busca.focus();
+  });
   $('#pagina-anterior').addEventListener('click', () => {
     offset = Math.max(0, offset - limite);
     atualizar({ manterPagina: true });

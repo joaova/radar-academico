@@ -501,36 +501,11 @@ textarea.radar-campo { resize: vertical; }
 .radar-filtro-numero:focus {
   outline: none;
 }
-.radar-busca-submit {
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  background-color: #006194;
-  color: #ffffff;
-  font-size: 1rem;
-  font-weight: 700;
-  padding: 0.9rem 1.5rem;
-  border-radius: 0.75rem;
-  transition: background-color 0.15s ease, transform 0.1s ease;
-  cursor: pointer;
-}
-.radar-busca-submit:hover {
-  background-color: #00507a;
-}
-.radar-busca-submit:active {
-  transform: scale(0.995);
-}
-.radar-busca-rodape {
+.radar-acoes-filtros {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
   flex-wrap: wrap;
-}
-.radar-busca-rodape--direita {
-  justify-content: flex-end;
+  gap: .5rem 1rem;
 }
 .radar-link-limpar {
   color: #475569;
@@ -543,7 +518,7 @@ textarea.radar-campo { resize: vertical; }
   text-decoration: underline;
 }
 .radar-contador-resultados {
-  margin-top: 0.85rem;
+  margin-bottom: 0.85rem;
   font-size: 0.875rem;
   color: #475569;
 }

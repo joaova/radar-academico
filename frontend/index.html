@@ -88,7 +88,7 @@
               cada edital com o seu perfil e descubra onde sua trajetória acadêmica pode continuar.</p>
           </div>
 
-          <form id="form-filtros" class="radar-busca-card" novalidate>
+          <div class="radar-busca-card" role="search" aria-label="Busca e filtros de oportunidades">
             <!-- 1. Busca textual diferenciada dos filtros estruturados -->
             <div class="radar-busca-topo">
               <div class="radar-busca-cabecalho">
@@ -98,8 +98,9 @@
               <div class="radar-busca-direta-caixa">
                 <span class="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">search</span>
                 <input class="radar-busca-input" placeholder="Extensão Universitária Portugal" type="text"
-                  id="busca" aria-describedby="busca-ajuda" maxlength="200">
+                  id="busca" aria-describedby="busca-ajuda busca-automatica" maxlength="200">
               </div>
+              <p class="radar-busca-ajuda" id="busca-automatica">Os resultados são atualizados automaticamente.</p>
             </div>
 
             <!-- Separador visual, título da seção de filtros e controle de recolhimento -->
@@ -111,12 +112,15 @@
                 </h2>
                 <span id="resumo-filtros-ativos" class="radar-resumo-filtros-ativos" hidden></span>
               </div>
-              <button type="button" id="btn-alternar-filtros" class="radar-btn-alternar-filtros" aria-expanded="true"
-                aria-controls="bloco-filtros-estruturados">
-                <span id="texto-alternar-filtros">Ocultar filtros</span>
-                <span class="material-symbols-outlined text-[18px]" id="icone-alternar-filtros"
-                  aria-hidden="true">expand_less</span>
-              </button>
+              <div class="radar-acoes-filtros">
+                <button type="button" id="btn-reset-all-filters" class="radar-link-limpar" hidden>Limpar filtros</button>
+                <button type="button" id="btn-alternar-filtros" class="radar-btn-alternar-filtros" aria-expanded="true"
+                  aria-controls="bloco-filtros-estruturados">
+                  <span id="texto-alternar-filtros">Ocultar filtros</span>
+                  <span class="material-symbols-outlined text-[18px]" id="icone-alternar-filtros"
+                    aria-hidden="true">expand_less</span>
+                </button>
+              </div>
             </div>
 
             <!-- 2. Filtros estruturados agrupados por finalidade -->
@@ -230,24 +234,13 @@
                 válida em meses. O mínimo deve ser menor ou igual ao máximo.</p>
             </div>
 
-            <!-- Ação principal -->
-            <button class="radar-busca-submit" type="submit" id="explorar">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
-              <span>Buscar oportunidades</span>
-            </button>
-
-            <!-- Rodapé de ações secundárias -->
-            <div class="radar-busca-rodape radar-busca-rodape--direita">
-              <button type="button" id="btn-reset-all-filters" class="radar-link-limpar">Limpar filtros</button>
-            </div>
-          </form>
-
-          <p class="radar-contador-resultados" role="status">
-            <strong class="font-bold text-on-surface" id="results-count">—</strong> oportunidades encontradas
-          </p>
+          </div>
         </section>
         <!-- 3. Grid de Cards de Vagas (3 colunas no desktop) -->
         <section class="max-w-[1440px] mx-auto px-margin-mobile md:px-margin-desktop py-space-lg w-full">
+          <p class="radar-contador-resultados" role="status">
+            <strong class="font-bold text-on-surface" id="results-count">—</strong> oportunidades encontradas
+          </p>
           <p id="catalogo-status" role="status" hidden></p>
           <div id="erro-catalogo" role="alert" hidden>
             <p></p><button id="tentar-catalogo" type="button" class="radar-botao">Tentar novamente</button>
